@@ -28,6 +28,10 @@ async function refreshDiscordAccessToken(refreshToken: string) {
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
     Discord({
+      // Discord now sends iss=https://discord.com on the OAuth callback
+      // (RFC 9207). Auth.js checks it against the provider's issuer, which
+      // otherwise defaults to "https://authjs.dev" and rejects every login.
+      issuer: "https://discord.com",
       // "guilds" matches the scope the existing PHP site requests -- pages
       // that need a member's guild list call Discord's API on demand with
       // the access token below, rather than caching guilds in the session.
