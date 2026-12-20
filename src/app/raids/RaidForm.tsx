@@ -19,7 +19,8 @@ export type RaidFormInitial = {
   color: string;
   confirmation: boolean;
   softreserve: boolean;
-  channelName: string;
+  // null for a raid with no Discord channel (the bot's /raidlink)
+  channelName: string | null;
   leaderMemberID: string;
   leaderName: string;
 };
@@ -114,18 +115,22 @@ export function RaidForm({
         />
       </div>
 
-      <div className="flex flex-col gap-1">
-        <label className="text-sm text-zinc-500" htmlFor="channel">
-          Channel Name
-        </label>
-        <input
-          id="channel"
-          name="channel"
-          defaultValue={initial?.channelName}
-          className={inputClass}
-          required
-        />
-      </div>
+      {initial?.channelName === null ? (
+        <input type="hidden" name="channel" value="none" />
+      ) : (
+        <div className="flex flex-col gap-1">
+          <label className="text-sm text-zinc-500" htmlFor="channel">
+            Channel Name
+          </label>
+          <input
+            id="channel"
+            name="channel"
+            defaultValue={initial?.channelName}
+            className={inputClass}
+            required
+          />
+        </div>
+      )}
 
       <div className="flex flex-col gap-1">
         <label className="text-sm text-zinc-500" htmlFor="color">

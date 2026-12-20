@@ -9,6 +9,8 @@ export class RaidReserve extends Model<InferAttributes<RaidReserve>, InferCreati
   declare reserveItemID: number;
   declare signupID: number;
   declare memberID: string;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
 
   declare item?: NonAttribute<ReserveItem>;
 }
@@ -20,6 +22,8 @@ RaidReserve.init(
     reserveItemID: { type: DataTypes.INTEGER, allowNull: false },
     signupID: { type: DataTypes.INTEGER, allowNull: false },
     memberID: { type: DataTypes.BIGINT, allowNull: false },
+    createdAt: DataTypes.DATE,
+    updatedAt: DataTypes.DATE,
   },
   { sequelize, modelName: "raid_reserve", tableName: "raid_reserves" }
 );

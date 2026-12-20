@@ -1,4 +1,5 @@
 import { refreshRaidEmbed } from "@/lib/botInternalApi";
+import { hasRaidChannel } from "@/lib/noChannel";
 
 const REFRESH_DELAY_MS = 15_000;
 const pendingRefreshes = new Map<number, NodeJS.Timeout>();
@@ -10,6 +11,8 @@ const pendingRefreshes = new Map<number, NodeJS.Timeout>();
 // `next start` being a single long-running process, not a fresh instance
 // per request.
 export function scheduleRaidEmbedRefresh(raidID: number, channelID: string): void {
+  if (!hasRaidChannel({ channelID })) return;
+
   const existing = pendingRefreshes.get(raidID);
   if (existing) clearTimeout(existing);
 

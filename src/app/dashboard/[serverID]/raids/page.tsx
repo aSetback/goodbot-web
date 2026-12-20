@@ -4,6 +4,8 @@ import { Op } from "sequelize";
 import { auth } from "@/auth";
 import { getUserGuilds, isGuildAdmin, getGuildMember, getGuildChannels } from "@/lib/discord";
 import { Raid, Settings } from "@/lib/models";
+import { hasRaidChannel } from "@/lib/noChannel";
+import { encodeReserveToken } from "@/lib/reserveToken";
 import { raidTypeName, raidOptionsForExpansion } from "@/lib/raidsCatalog";
 import { GuildIcon } from "@/components/GuildIcon";
 import { AddRaidModal } from "./AddRaidModal";
@@ -44,8 +46,9 @@ export default async function DashboardRaidsPage({
 
   // A raid's channel can get deleted directly in Discord without the DB
   // record being cleaned up (archiving is the only path that updates it) --
-  // there's nothing useful to manage at that point, so leave it out.
-  const raids = allRaids.filter((raid) => channelNames.has(raid.channelID));
+  // there's nothing useful to manage at that point, so leave it out. Raids
+  // made with /raidlink never had a channel, so those stay.
+  const raids = allRaids.filter((raid) => !hasRaidChannel(raid) || channelNames.has(raid.channelID));
 
   const leaderIDs = [...new Set(raids.map((raid) => raid.memberID))];
   const leaderEntries = await Promise.all(
@@ -94,12 +97,16 @@ export default async function DashboardRaidsPage({
               <td className="py-2">{leaderNames.get(raid.memberID) ?? raid.memberID}</td>
               <td className="py-2">
                 <a
-                  href={`https://discord.com/channels/${serverID}/${raid.channelID}`}
+                  href={
+                    hasRaidChannel(raid)
+                      ? `https://discord.com/channels/${serverID}/${raid.channelID}`
+                      : `/r/${encodeReserveToken(raid.id, raid.memberID)}`
+                  }
                   target="_blank"
                   rel="noreferrer"
                   className="text-amber-600 hover:text-amber-700"
                 >
-                  #{channelNames.get(raid.channelID)}
+                  {hasRaidChannel(raid) ? `#${channelNames.get(raid.channelID)}` : "Reserve link"}
                 </a>
               </td>
               <td className="py-2 text-right whitespace-nowrap">

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Op } from "sequelize";
 import { Raid, RaidHash } from "@/lib/models";
+import { hasRaidChannel } from "@/lib/noChannel";
 import { encodeReserveToken } from "@/lib/reserveToken";
 
 // Mirrors GoodBotController::index($raidName) -- a member+guild-scoped
@@ -67,14 +68,16 @@ export default async function RaidHashPage({
                 </a>
               </td>
               <td className="py-2">
-                <a
-                  target="_blank"
-                  rel="noreferrer"
-                  href={`discord://discord.com/channels/${raid.guildID}/${raid.channelID}`}
-                  className="text-amber-600 hover:text-amber-700"
-                >
-                  Discord &rarr;
-                </a>
+                {hasRaidChannel(raid) && (
+                  <a
+                    target="_blank"
+                    rel="noreferrer"
+                    href={`discord://discord.com/channels/${raid.guildID}/${raid.channelID}`}
+                    className="text-amber-600 hover:text-amber-700"
+                  >
+                    Discord &rarr;
+                  </a>
+                )}
               </td>
             </tr>
           ))}

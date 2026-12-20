@@ -3,6 +3,7 @@ import { Op } from "sequelize";
 import { Signup, RaidReserve, ReserveItem } from "@/lib/models";
 import { getAccessibleRaid } from "@/lib/requireRaidAccess";
 import { formatRaidDate } from "@/lib/formatRaidDate";
+import { formatReserveTime } from "@/lib/formatReserveTime";
 import { Breadcrumbs } from "../../Breadcrumbs";
 import { RaidTabs } from "../../RaidTabs";
 import { reserveRaidKeys } from "@/lib/reserveRaidKeys";
@@ -55,6 +56,7 @@ export default async function AdminReservesPage({
           <tr className="border-b border-zinc-200 dark:border-zinc-800">
             <th className="py-2 font-medium">Name</th>
             <th className="py-2 font-medium">Reserve</th>
+            <th className="py-2 pl-4 font-medium">Last Changed</th>
           </tr>
         </thead>
         <tbody>
@@ -69,6 +71,9 @@ export default async function AdminReservesPage({
                   items={items.map((item) => ({ id: item.id, name: item.name }))}
                   disabled={!raid.softreserve}
                 />
+              </td>
+              <td className="py-2 pl-4 text-zinc-500">
+                {signup.reserve?.item ? formatReserveTime(signup.reserve.updatedAt) : ""}
               </td>
             </tr>
           ))}

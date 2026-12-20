@@ -13,6 +13,7 @@ import {
   type PingType,
 } from "@/lib/botInternalApi";
 import { resolveRaidCategory } from "@/lib/raidChannel";
+import { hasRaidChannel, NO_CHANNEL } from "@/lib/noChannel";
 import { normalizeRaidType } from "@/lib/raidsCatalog";
 import { requireRaidAccess } from "@/lib/requireRaidAccess";
 import { scheduleRaidEmbedRefresh } from "@/lib/raidEmbedDebounce";
@@ -63,6 +64,7 @@ async function findPreviousRaidOfSameType(raid: Raid) {
       guildID: raid.guildID,
       raid: raid.raid,
       date: { [Op.lt]: raid.date },
+      channelID: { [Op.ne]: NO_CHANNEL },
       id: { [Op.ne]: raid.id },
     },
     order: [["date", "DESC"]],
@@ -161,6 +163,9 @@ export async function runRaidCommand(
     throw new Error("Raid not found.");
   }
   await requireRaidAccess(raid);
+  if (!hasRaidChannel(raid)) {
+    throw new Error("This raid has no Discord channel.");
+  }
 
   if (type === "refresh") {
     await refreshRaidEmbed(raid.channelID);
@@ -444,6 +449,11 @@ async function updateRaid(
   const raid = await Raid.findByPk(raidID);
   if (!raid) {
     return { error: "Raid not found." };
+  }
+
+  if (!hasRaidChannel(raid)) {
+    await raid.update(raidData);
+    return { raidID: raid.id };
   }
 
   const channel = await getGuildChannel(raid.channelID);

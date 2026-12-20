@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { Raid, Settings } from "@/lib/models";
 import { getGuildChannel, getGuildMember, getUserGuilds } from "@/lib/discord";
+import { hasRaidChannel } from "@/lib/noChannel";
 import { hasRaidAccess } from "@/lib/requireRaidAccess";
 import { raidOptionsForExpansion } from "@/lib/raidsCatalog";
 import { formatRaidDate } from "@/lib/formatRaidDate";
@@ -30,7 +31,7 @@ export default async function RaidSettingsPage({
   }
 
   const [channel, settings, leader] = await Promise.all([
-    getGuildChannel(raid.channelID),
+    hasRaidChannel(raid) ? getGuildChannel(raid.channelID) : null,
     Settings.findOne({ where: { guildID: raid.guildID } }),
     getGuildMember(raid.guildID, raid.memberID),
   ]);
@@ -70,7 +71,7 @@ export default async function RaidSettingsPage({
             color: raid.color || "#FF9900",
             confirmation: Boolean(raid.confirmation),
             softreserve: Boolean(raid.softreserve),
-            channelName: channel.name,
+            channelName: channel ? channel.name : null,
             leaderMemberID: raid.memberID,
             leaderName,
           }}

@@ -8,9 +8,12 @@ import { ownsSignup, raidFromReserveToken, reserveViewer } from "@/lib/reserveAc
 import { raidTypeName } from "@/lib/raidsCatalog";
 import { reserveLinkMetadata } from "@/lib/reserveLinkMetadata";
 import { wowheadItemUrl } from "@/lib/wowhead";
+import { formatReserveTime } from "@/lib/formatReserveTime";
+import { hasRaidChannel } from "@/lib/noChannel";
 import { itemClasses, playerClass } from "@/lib/itemClasses";
 import { classRoleEmojiUrl, getClassRoleEmojis } from "@/lib/botInternalApi";
 import { WowheadTooltips } from "@/components/WowheadTooltips";
+import { AddPlayerForm } from "./AddPlayerForm";
 import { ReserveTable, type ReserveRow } from "./ReserveTable";
 
 export async function generateMetadata({
@@ -47,6 +50,8 @@ export default async function ReservesPage({
   // Managers can edit every row; everyone else only their own signups, and
   // only while soft reserve is on and the raid isn't locked (same as /reserve).
   const reservesOpen = Boolean(raid.softreserve) && !raid.locked;
+  // Made with the bot's /raidlink: this page is the whole raid.
+  const linkOnly = !hasRaidChannel(raid);
 
   const signups = await Signup.findAll({
     where: { raidID: raid.id, signup: "yes" },
@@ -82,16 +87,32 @@ export default async function ReservesPage({
   const rows: ReserveRow[] = signups.map((signup) => {
     const mine = ownsSignup(signup, viewer.discordId);
     const item = signup.reserve?.item;
+    const editable = viewer.canManage || (mine && reservesOpen);
     return {
       signupID: signup.id,
       player: signup.player,
       icons: iconsFor(signup.character?.class ?? "unknown", signup.character?.role ?? "unknown"),
       playerClass: playerClass(signup.character?.class),
       mine,
-      editable: viewer.canManage || (mine && reservesOpen),
+      editable,
+      removable: editable && linkOnly,
       item: item ? { id: item.id, name: item.name, url: wowheadItemUrl(item.itemID, settings?.expansion) } : null,
+      changed:
+        item && signup.reserve
+          ? { at: signup.reserve.updatedAt.getTime(), label: formatReserveTime(signup.reserve.updatedAt) }
+          : null,
     };
   });
+
+  // With no sign-up post in Discord, players add themselves here: one
+  // character each, while managers can add anyone.
+  const canAdd = linkOnly && (viewer.canManage || (reservesOpen && !rows.some((row) => row.mine)));
+  const myCharacters = canAdd
+    ? await Character.findAll({
+        where: { guildID: raid.guildID, memberID: viewer.discordId },
+        order: [["mainID", "ASC"], ["id", "DESC"]],
+      })
+    : [];
 
   const raidDate = new Date(raid.date + "T00:00:00").toLocaleDateString("en-US", {
     month: "long",
@@ -125,13 +146,23 @@ export default async function ReservesPage({
         {!viewer.canManage && (
           <p className="mt-4 text-sm text-zinc-500">
             {reservesOpen
-              ? "You can change the reserve for your own sign-ups, shown at the top."
+              ? canAdd
+                ? "Add your character below, then pick your reserve."
+                : "You can change the reserve for your own sign-ups, shown at the top."
               : raid.locked
                 ? "This raid is locked, so reserves can't be changed."
                 : "Soft reserve isn't enabled for this raid."}
           </p>
         )}
       </div>
+
+      {canAdd && (
+        <AddPlayerForm
+          token={token}
+          characters={myCharacters.map((character) => character.name)}
+          defaultName={rows.some((row) => row.mine) ? "" : (myCharacters[0]?.name ?? "")}
+        />
+      )}
 
       <ReserveTable token={token} rows={rows} items={itemOptions} reserveLimit={raid.reserveLimit ?? 1} />
     </div>

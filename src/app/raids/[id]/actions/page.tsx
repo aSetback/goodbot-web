@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { Raid } from "@/lib/models";
 import { getUserGuilds } from "@/lib/discord";
+import { hasRaidChannel } from "@/lib/noChannel";
 import { hasRaidAccess } from "@/lib/requireRaidAccess";
 import { formatRaidDate } from "@/lib/formatRaidDate";
 import { Breadcrumbs } from "../../Breadcrumbs";
@@ -45,7 +46,11 @@ export default async function RaidActionsPage({
 
       <RaidTabs raidID={raid.id} active="actions" />
 
-      <CommandButtons raidID={raid.id} />
+      {hasRaidChannel(raid) ? (
+        <CommandButtons raidID={raid.id} />
+      ) : (
+        <p className="text-sm text-zinc-500">This raid has no Discord channel, so there are no actions to run.</p>
+      )}
     </div>
   );
 }
