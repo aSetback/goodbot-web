@@ -35,6 +35,13 @@ export const EXPANSION_RAIDS: Record<string, Record<string, string>> = {
     fl: "Firelands",
     ds: "Dragon Soul",
   },
+  // WoW Forever reuses some classic keys (ony); its loot lives under "WF-"
+  // raid keys in reserve_items -- see lib/reserveRaidKeys.ts.
+  forever: {
+    ony: "Onyxia's Lair",
+    bd: "The Barrow Deeps",
+    hs: "Hyjal Summit",
+  },
 };
 
 // Options for the dashboard settings page's Expansion field. Deliberately
@@ -46,6 +53,7 @@ export const EXPANSION_LABELS: Record<string, string> = {
   tbc: "Burning Crusade",
   wotlk: "Wrath of the Lich King",
   cata: "Cataclysm",
+  forever: "WoW Forever",
 };
 
 const ALL_RAID_NAMES: Record<string, string> = Object.assign(

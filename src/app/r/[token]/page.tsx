@@ -1,9 +1,15 @@
 import { notFound } from "next/navigation";
 import { Op } from "sequelize";
 import { auth } from "@/auth";
-import { decodeReserveToken } from "@/lib/reserveToken";
-import { Raid, Signup, RaidReserve, ReserveItem } from "@/lib/models";
-import { ReserveSelect } from "./ReserveSelect";
+import { Signup, RaidReserve, ReserveItem, Character, Settings } from "@/lib/models";
+import { reserveRaidKeys } from "@/lib/reserveRaidKeys";
+import { ownsSignup, raidFromReserveToken, reserveViewer } from "@/lib/reserveAccess";
+import { raidTypeName } from "@/lib/raidsCatalog";
+import { wowheadItemUrl } from "@/lib/wowhead";
+import { itemClasses, playerClass } from "@/lib/itemClasses";
+import { classRoleEmojiUrl, getClassRoleEmojis } from "@/lib/botInternalApi";
+import { WowheadTooltips } from "@/components/WowheadTooltips";
+import { ReserveTable, type ReserveRow } from "./ReserveTable";
 
 export default async function ReservesPage({
   params,
@@ -17,26 +23,62 @@ export default async function ReservesPage({
   }
 
   const { token } = await params;
-  const decoded = decodeReserveToken(token);
-  if (!decoded) {
+  const raid = await raidFromReserveToken(token);
+  if (!raid) {
     notFound();
   }
 
-  const raid = await Raid.findByPk(decoded.raidID);
-  if (!raid || String(raid.memberID) !== decoded.memberID) {
+  const viewer = await reserveViewer(raid);
+  if (!viewer) {
     notFound();
   }
+  // Managers can edit every row; everyone else only their own signups, and
+  // only while soft reserve is on and the raid isn't locked (same as /reserve).
+  const reservesOpen = Boolean(raid.softreserve) && !raid.locked;
 
   const signups = await Signup.findAll({
     where: { raidID: raid.id, signup: "yes" },
-    include: [{ model: RaidReserve, as: "reserve", include: [{ model: ReserveItem, as: "item" }] }],
+    include: [
+      { model: RaidReserve, as: "reserve", include: [{ model: ReserveItem, as: "item" }] },
+      { model: Character, as: "character", include: [{ model: Character, as: "main" }] },
+    ],
     order: [["player", "ASC"]],
   });
 
-  const raidParts = raid.raid.split("+");
+  const raidParts = await reserveRaidKeys(raid);
   const items = await ReserveItem.findAll({
     where: { raid: { [Op.in]: raidParts } },
     order: [["name", "ASC"]],
+  });
+  const [settings, emojis] = await Promise.all([
+    Settings.findOne({ where: { guildID: String(raid.guildID) } }),
+    getClassRoleEmojis(),
+  ]);
+  // Class and role icons in front of each name, as on the admin roster page.
+  const iconsFor = (klass: string, role: string) =>
+    [klass, role].flatMap((label) => {
+      const src = classRoleEmojiUrl(emojis[label]);
+      return src ? [{ src, label }] : [];
+    });
+  const itemOptions = items.map((item) => ({
+    id: item.id,
+    name: item.name,
+    url: wowheadItemUrl(item.itemID, settings?.expansion),
+    classes: itemClasses(item.itemID, settings?.expansion),
+  }));
+
+  const rows: ReserveRow[] = signups.map((signup) => {
+    const mine = ownsSignup(signup, viewer.discordId);
+    const item = signup.reserve?.item;
+    return {
+      signupID: signup.id,
+      player: signup.player,
+      icons: iconsFor(signup.character?.class ?? "unknown", signup.character?.role ?? "unknown"),
+      playerClass: playerClass(signup.character?.class),
+      mine,
+      editable: viewer.canManage || (mine && reservesOpen),
+      item: item ? { id: item.id, name: item.name, url: wowheadItemUrl(item.itemID, settings?.expansion) } : null,
+    };
   });
 
   const raidDate = new Date(raid.date + "T00:00:00").toLocaleDateString("en-US", {
@@ -46,12 +88,13 @@ export default async function ReservesPage({
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 py-12">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-6 py-12">
+      <WowheadTooltips />
       <div>
         <h1 className="text-2xl font-semibold text-black dark:text-zinc-50">Raid Reserves</h1>
         <dl className="mt-4 grid grid-cols-[8rem_1fr] gap-y-1 text-sm">
           <dt className="text-zinc-500">Raid Type:</dt>
-          <dd>{raid.raid.charAt(0).toUpperCase() + raid.raid.slice(1)}</dd>
+          <dd>{raid.raid.split("+").map((part) => raidTypeName(part.trim())).join(" + ")}</dd>
           <dt className="text-zinc-500">Raid Date:</dt>
           <dd>{raidDate}</dd>
           {raid.time && (
@@ -67,33 +110,18 @@ export default async function ReservesPage({
             </>
           )}
         </dl>
+        {!viewer.canManage && (
+          <p className="mt-4 text-sm text-zinc-500">
+            {reservesOpen
+              ? "You can change the reserve for your own sign-ups, shown at the top."
+              : raid.locked
+                ? "This raid is locked, so reserves can't be changed."
+                : "Soft reserve isn't enabled for this raid."}
+          </p>
+        )}
       </div>
 
-      <table className="w-full text-left text-sm">
-        <thead>
-          <tr className="border-b border-zinc-200 dark:border-zinc-800">
-            <th className="py-2 font-medium">Name</th>
-            <th className="py-2 font-medium">
-              Reserve{(raid.reserveLimit ?? 1) > 1 && ` - (Please select ${raid.reserveLimit})`}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {signups.map((signup) => (
-            <tr key={signup.id} className="border-b border-zinc-100 dark:border-zinc-900">
-              <td className="py-2">{signup.player}</td>
-              <td className="py-2">
-                <ReserveSelect
-                  token={token}
-                  signupID={signup.id}
-                  currentItemID={signup.reserve?.item?.id ?? 0}
-                  items={items.map((item) => ({ id: item.id, name: item.name }))}
-                />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ReserveTable token={token} rows={rows} items={itemOptions} reserveLimit={raid.reserveLimit ?? 1} />
     </div>
   );
 }

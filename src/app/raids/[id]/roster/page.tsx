@@ -1,12 +1,11 @@
-import Script from "next/script";
 import { notFound } from "next/navigation";
-import { auth } from "@/auth";
-import { Raid, Signup, Character, RaidReserve, ReserveItem } from "@/lib/models";
-import { getUserGuilds } from "@/lib/discord";
-import { hasRaidAccess } from "@/lib/requireRaidAccess";
+import { Signup, Character, RaidReserve, ReserveItem, Settings } from "@/lib/models";
+import { getAccessibleRaid } from "@/lib/requireRaidAccess";
 import { getClassRoleEmojis } from "@/lib/botInternalApi";
 import { formatRaidDate } from "@/lib/formatRaidDate";
 import { EmojiIcon } from "@/components/EmojiIcon";
+import { WowheadTooltips } from "@/components/WowheadTooltips";
+import { wowheadItemUrl } from "@/lib/wowhead";
 import { Breadcrumbs } from "../../Breadcrumbs";
 import { RaidTabs } from "../../RaidTabs";
 import { getCopyConfirmSources } from "../../actions";
@@ -26,24 +25,12 @@ export default async function RaidRosterPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
-  const raidID = Number(id);
-
-  const raid = await Raid.findByPk(raidID);
+  const raid = await getAccessibleRaid((await params).id);
   if (!raid) {
     notFound();
   }
 
-  const session = await auth();
-  if (!session?.accessToken || !session.discordId) {
-    notFound();
-  }
-  const guilds = await getUserGuilds(session.accessToken);
-  if (!hasRaidAccess(guilds, raid, session.discordId)) {
-    notFound();
-  }
-
-  const [signups, emojis, copySources] = await Promise.all([
+  const [signups, emojis, copySources, settings] = await Promise.all([
     Signup.findAll({
       where: { raidID: raid.id, signup: "yes" },
       include: [
@@ -54,6 +41,7 @@ export default async function RaidRosterPage({
     }),
     getClassRoleEmojis(),
     raid.confirmation ? getCopyConfirmSources(raid.id) : null,
+    Settings.findOne({ where: { guildID: String(raid.guildID) } }),
   ]);
 
   const rows = signups.map((signup, index) => ({
@@ -67,12 +55,9 @@ export default async function RaidRosterPage({
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-12">
-      {/* Wowhead's tooltip widget turns any wotlk.wowhead.com/item/... link
-          below into a hover card automatically -- no per-link markup needed. */}
-      <Script id="wowhead-tooltip-config" strategy="beforeInteractive">
-        {"const whTooltips = { colorLinks: true, iconizeLinks: true, renameLinks: true };"}
-      </Script>
-      <Script src="https://wow.zamimg.com/widgets/power.js" strategy="afterInteractive" />
+      {/* Wowhead's tooltip widget turns the item links below into hover cards;
+          wowheadItemUrl picks the Wowhead version from the server's WoW version. */}
+      <WowheadTooltips />
 
       <div>
         <Breadcrumbs
@@ -132,7 +117,7 @@ export default async function RaidRosterPage({
                       {reserveItem ? (
                         reserveItem.itemID ? (
                           <a
-                            href={`https://wotlk.wowhead.com/item/${reserveItem.itemID}`}
+                            href={wowheadItemUrl(reserveItem.itemID, settings?.expansion) ?? undefined}
                             target="_blank"
                             rel="noreferrer"
                             className="text-amber-600 hover:text-amber-700"

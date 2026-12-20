@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { getUserGuilds, isGuildAdmin, type DiscordGuild } from "@/lib/discord";
+import { Raid } from "@/lib/models";
 
 type RaidLike = { guildID: string; memberID: string };
 
@@ -8,6 +9,22 @@ export function hasRaidAccess(guilds: DiscordGuild[], raid: RaidLike, discordId:
     return true;
   }
   return guilds.some((guild) => guild.id === raid.guildID && isGuildAdmin(guild));
+}
+
+// Looks up a raid for a page or route that should 404 when it's missing or
+// the signed-in user can't manage it -- the two cases are deliberately
+// indistinguishable so raid IDs can't be probed.
+export async function getAccessibleRaid(id: string): Promise<Raid | null> {
+  const raid = await Raid.findByPk(Number(id));
+  if (!raid) {
+    return null;
+  }
+  const session = await auth();
+  if (!session?.accessToken || !session.discordId) {
+    return null;
+  }
+  const guilds = await getUserGuilds(session.accessToken);
+  return hasRaidAccess(guilds, raid, session.discordId) ? raid : null;
 }
 
 // A raid's roster/reserves/settings can be managed by a full admin of its

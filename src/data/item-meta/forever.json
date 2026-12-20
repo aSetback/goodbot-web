@@ -1,0 +1,1768 @@
+{
+ "12717": {
+  "name": "Plans: Lionheart Helm",
+  "slot": "Head",
+  "type": "Plate"
+ },
+ "16665": {
+  "name": "Tome of Tranquilizing Shot",
+  "classes": [
+   "hunter"
+  ]
+ },
+ "17064": {
+  "name": "Shard of the Scale",
+  "slot": "Trinket"
+ },
+ "17067": {
+  "name": "Ancient Cornerstone Grimoire",
+  "slot": "Held In Off-hand"
+ },
+ "17068": {
+  "name": "Deathbringer",
+  "slot": "One-Hand",
+  "type": "Axe"
+ },
+ "17075": {
+  "name": "Vis'kag the Bloodletter",
+  "slot": "One-Hand",
+  "type": "Sword"
+ },
+ "17078": {
+  "name": "Sapphiron Drape",
+  "slot": "Back"
+ },
+ "17414": {
+  "name": "Codex: Prayer of Fortitude II",
+  "classes": [
+   "priest"
+  ]
+ },
+ "17683": {
+  "name": "Book: Gift of the Wild II",
+  "classes": [
+   "druid"
+  ]
+ },
+ "17966": {
+  "name": "Onyxia Hide Backpack"
+ },
+ "18202": {
+  "name": "Eskhandar's Left Claw",
+  "slot": "Off Hand",
+  "type": "Fist Weapon"
+ },
+ "18203": {
+  "name": "Eskhandar's Right Claw",
+  "slot": "Main Hand",
+  "type": "Fist Weapon"
+ },
+ "18204": {
+  "name": "Eskhandar's Pelt",
+  "slot": "Back"
+ },
+ "18205": {
+  "name": "Eskhandar's Collar",
+  "slot": "Neck"
+ },
+ "18423": {
+  "name": "Head of Onyxia"
+ },
+ "18705": {
+  "name": "Mature Black Dragon Sinew",
+  "classes": [
+   "hunter"
+  ]
+ },
+ "18813": {
+  "name": "Ring of Binding",
+  "slot": "Finger"
+ },
+ "21106": {
+  "name": "Draconic for Dummies"
+ },
+ "22393": {
+  "name": "Codex: Prayer of Shadow Protection",
+  "classes": [
+   "priest"
+  ]
+ },
+ "22890": {
+  "name": "Tome of Frost Ward V",
+  "classes": [
+   "mage"
+  ]
+ },
+ "22891": {
+  "name": "Grimoire of Shadow Ward IV",
+  "classes": [
+   "warlock"
+  ]
+ },
+ "228162": {
+  "name": "Deceit",
+  "slot": "Main Hand",
+  "type": "Dagger"
+ },
+ "228165": {
+  "name": "Dragonslayer's Javelin",
+  "slot": "Thrown",
+  "type": "Thrown"
+ },
+ "228166": {
+  "name": "Key to the Kingdom",
+  "slot": "Two-Hand",
+  "type": "Staff"
+ },
+ "266151": {
+  "name": "Twisted Bough of the World Tree",
+  "slot": "Two-Hand",
+  "type": "Staff",
+  "classes": [
+   "priest",
+   "shaman",
+   "druid"
+  ]
+ },
+ "269027": {
+  "name": "Sonya's Darkened Glaive",
+  "slot": "One-Hand",
+  "type": "Sword"
+ },
+ "272403": {
+  "name": "Valiant's Waistguard",
+  "slot": "Waist",
+  "type": "Plate",
+  "classes": [
+   "warrior"
+  ]
+ },
+ "277172": {
+  "name": "Corrupted Chillhowl Shard"
+ },
+ "277174": {
+  "name": "Corrupted Dreadspinner Shard"
+ },
+ "277175": {
+  "name": "Corrupted Tangleclaw Shard"
+ },
+ "277178": {
+  "name": "Corrupted Sorrowful Shard"
+ },
+ "277179": {
+  "name": "Corrupted Amethrax Shard"
+ },
+ "278202": {
+  "name": "Dreampiercer",
+  "slot": "Two-Hand",
+  "type": "Polearm"
+ },
+ "278203": {
+  "name": "Moonwoven Leggings",
+  "slot": "Legs",
+  "type": "Cloth"
+ },
+ "278204": {
+  "name": "Wildkeeper's Cord",
+  "slot": "Waist",
+  "type": "Leather"
+ },
+ "278205": {
+  "name": "Longwatch Handguards",
+  "slot": "Hands",
+  "type": "Mail"
+ },
+ "278206": {
+  "name": "Dreamcaller's Visage",
+  "slot": "Head",
+  "type": "Mail"
+ },
+ "278207": {
+  "name": "Ironoak Breastplate",
+  "slot": "Chest",
+  "type": "Plate"
+ },
+ "278208": {
+  "name": "Seed of Eternity",
+  "slot": "Trinket"
+ },
+ "278209": {
+  "name": "Bandalar's Grasp",
+  "slot": "One-Hand",
+  "type": "Fist Weapon"
+ },
+ "278210": {
+  "name": "Moonwake Bands",
+  "slot": "Wrist",
+  "type": "Cloth"
+ },
+ "278211": {
+  "name": "Grovewalker Treads",
+  "slot": "Feet",
+  "type": "Leather"
+ },
+ "278212": {
+  "name": "Mantle of the Greatstag",
+  "slot": "Shoulder",
+  "type": "Leather"
+ },
+ "278213": {
+  "name": "Stormroot Bindings",
+  "slot": "Wrist",
+  "type": "Mail"
+ },
+ "278214": {
+  "name": "Rootbreaker Boots",
+  "slot": "Feet",
+  "type": "Plate"
+ },
+ "278215": {
+  "name": "Drape of the Black Thorn",
+  "slot": "Back"
+ },
+ "278216": {
+  "name": "Bulwark of Lost Seasons",
+  "slot": "Off Hand",
+  "type": "Shield"
+ },
+ "278217": {
+  "name": "Wyr'raendor, the Rotcleaver",
+  "slot": "Two-Hand",
+  "type": "Axe"
+ },
+ "278218": {
+  "name": "Rumination",
+  "slot": "One-Hand",
+  "type": "Sword"
+ },
+ "278219": {
+  "name": "Featherstorm Longbow",
+  "slot": "Ranged",
+  "type": "Bow"
+ },
+ "278220": {
+  "name": "Stormwraith's Talon",
+  "slot": "One-Hand",
+  "type": "Fist Weapon"
+ },
+ "278221": {
+  "name": "Eventide Blade",
+  "slot": "Main Hand",
+  "type": "Sword"
+ },
+ "278222": {
+  "name": "Beastbreaker",
+  "slot": "One-Hand",
+  "type": "Mace"
+ },
+ "278223": {
+  "name": "Fang of the Forlorn",
+  "slot": "Main Hand",
+  "type": "Dagger"
+ },
+ "278224": {
+  "name": "Yjn'raathma, Sword of the Still Wind",
+  "slot": "One-Hand",
+  "type": "Sword"
+ },
+ "278226": {
+  "name": "Wand of Forgotten Wails",
+  "slot": "Ranged",
+  "type": "Wand"
+ },
+ "278227": {
+  "name": "Dreadmire Hatchet",
+  "slot": "One-Hand",
+  "type": "Axe"
+ },
+ "278228": {
+  "name": "Halberd of Regret",
+  "slot": "Two-Hand",
+  "type": "Polearm"
+ },
+ "278229": {
+  "name": "Soulrip Staff",
+  "slot": "Two-Hand",
+  "type": "Staff"
+ },
+ "278236": {
+  "name": "Robe of Withered Boughs",
+  "slot": "Chest",
+  "type": "Cloth"
+ },
+ "278237": {
+  "name": "Mask of Festering Madness",
+  "slot": "Head",
+  "type": "Leather"
+ },
+ "278238": {
+  "name": "Thornrot Treads",
+  "slot": "Feet",
+  "type": "Mail"
+ },
+ "278239": {
+  "name": "Grips of Fading Life",
+  "slot": "Hands",
+  "type": "Plate"
+ },
+ "278240": {
+  "name": "Rootbound Girdle",
+  "slot": "Waist",
+  "type": "Plate"
+ },
+ "278247": {
+  "name": "Hood of Twisted Renewal",
+  "slot": "Head",
+  "type": "Cloth"
+ },
+ "278248": {
+  "name": "Leggings of Forgotten Duty",
+  "slot": "Legs",
+  "type": "Leather"
+ },
+ "278250": {
+  "name": "Sporebloom Bracers",
+  "slot": "Wrist",
+  "type": "Leather"
+ },
+ "278251": {
+  "name": "Blightbark Hauberk",
+  "slot": "Chest",
+  "type": "Mail"
+ },
+ "278253": {
+  "name": "Fallen Grove Sabatons",
+  "slot": "Feet",
+  "type": "Plate"
+ },
+ "278254": {
+  "name": "Footwraps of the Fallen Watch",
+  "slot": "Feet",
+  "type": "Cloth"
+ },
+ "278255": {
+  "name": "Echoesworn Brigandine",
+  "slot": "Chest",
+  "type": "Leather"
+ },
+ "278256": {
+  "name": "Belt of Endless Marches",
+  "slot": "Waist",
+  "type": "Mail"
+ },
+ "278257": {
+  "name": "Spiritbound Wristguards",
+  "slot": "Wrist",
+  "type": "Mail"
+ },
+ "278258": {
+  "name": "Greathelm of the Colossus",
+  "slot": "Head",
+  "type": "Plate"
+ },
+ "278259": {
+  "name": "Phantom Commander Cloak",
+  "slot": "Back"
+ },
+ "278260": {
+  "name": "Wraithfang Knives",
+  "slot": "Thrown",
+  "type": "Thrown"
+ },
+ "278263": {
+  "name": "Spritewing Mantle",
+  "slot": "Shoulder",
+  "type": "Cloth"
+ },
+ "278264": {
+  "name": "Vaelorian's Clutches",
+  "slot": "Hands",
+  "type": "Leather"
+ },
+ "278266": {
+  "name": "Legionstriders",
+  "slot": "Feet",
+  "type": "Mail"
+ },
+ "278267": {
+  "name": "Legguards of the Last Stand",
+  "slot": "Legs",
+  "type": "Plate"
+ },
+ "278268": {
+  "name": "Girdle of Living Granite",
+  "slot": "Waist",
+  "type": "Plate"
+ },
+ "278269": {
+  "name": "Basaltus' Seal",
+  "slot": "Finger"
+ },
+ "278270": {
+  "name": "Decayer's Drape",
+  "slot": "Back"
+ },
+ "278271": {
+  "name": "Seed of Unreason",
+  "slot": "Neck"
+ },
+ "278272": {
+  "name": "Belt of Restorative Gales",
+  "slot": "Waist",
+  "type": "Cloth"
+ },
+ "278273": {
+  "name": "Roostkeeper's Visage",
+  "slot": "Head",
+  "type": "Leather"
+ },
+ "278274": {
+  "name": "Summitrider Footpads",
+  "slot": "Feet",
+  "type": "Leather"
+ },
+ "278275": {
+  "name": "Cuirass of the Broken Oath",
+  "slot": "Chest",
+  "type": "Mail"
+ },
+ "278277": {
+  "name": "Huntmaster's Gauntlets",
+  "slot": "Hands",
+  "type": "Plate"
+ },
+ "278278": {
+  "name": "Libram of the Wild Sky",
+  "slot": "Relic",
+  "type": "Libram"
+ },
+ "278280": {
+  "name": "Tempestwing Circlet",
+  "slot": "Head",
+  "type": "Cloth"
+ },
+ "278294": {
+  "name": "Dusksong Dungarees",
+  "slot": "Legs",
+  "type": "Leather"
+ },
+ "278295": {
+  "name": "Girdle of Soothing Winds",
+  "slot": "Waist",
+  "type": "Mail"
+ },
+ "278296": {
+  "name": "Aerieguard Breastplate",
+  "slot": "Chest",
+  "type": "Plate"
+ },
+ "278297": {
+  "name": "Thundercrest Pauldrons",
+  "slot": "Shoulder",
+  "type": "Plate"
+ },
+ "278298": {
+  "name": "Skywarden Pendant",
+  "slot": "Neck"
+ },
+ "278299": {
+  "name": "Robe of Veiled Stars",
+  "slot": "Chest",
+  "type": "Cloth"
+ },
+ "278300": {
+  "name": "Astral Bindings",
+  "slot": "Wrist",
+  "type": "Leather"
+ },
+ "278301": {
+  "name": "Phasewalkers",
+  "slot": "Feet",
+  "type": "Mail"
+ },
+ "278302": {
+  "name": "Crown of the Crescent Hunt",
+  "slot": "Head",
+  "type": "Mail"
+ },
+ "278303": {
+  "name": "Shattering Star Girdle",
+  "slot": "Waist",
+  "type": "Plate"
+ },
+ "278304": {
+  "name": "Prism of Duality",
+  "slot": "Trinket"
+ },
+ "278305": {
+  "name": "Wand of Pale Light",
+  "slot": "Ranged",
+  "type": "Wand"
+ },
+ "278306": {
+  "name": "Moonstep Slippers",
+  "slot": "Feet",
+  "type": "Cloth"
+ },
+ "278307": {
+  "name": "Starshaper Vestments",
+  "slot": "Chest",
+  "type": "Leather"
+ },
+ "278308": {
+  "name": "Moonsplitter Cord",
+  "slot": "Waist",
+  "type": "Leather"
+ },
+ "278309": {
+  "name": "Starfall Leggings",
+  "slot": "Legs",
+  "type": "Mail"
+ },
+ "278310": {
+  "name": "Gauntlets of Lunar Resolve",
+  "slot": "Hands",
+  "type": "Plate"
+ },
+ "278311": {
+  "name": "Ring of Last Light",
+  "slot": "Finger"
+ },
+ "278312": {
+  "name": "Frozen Shoulderpads",
+  "slot": "Shoulder",
+  "type": "Cloth"
+ },
+ "278313": {
+  "name": "Cowl of Winter's Grace",
+  "slot": "Head",
+  "type": "Leather"
+ },
+ "278314": {
+  "name": "Chain of the Dark Elder",
+  "slot": "Chest",
+  "type": "Mail"
+ },
+ "278315": {
+  "name": "Helm of the Unbreakable",
+  "slot": "Head",
+  "type": "Plate"
+ },
+ "278316": {
+  "name": "Froststride Sabatons",
+  "slot": "Feet",
+  "type": "Plate"
+ },
+ "278317": {
+  "name": "Shroud of Vitality",
+  "slot": "Back"
+ },
+ "278318": {
+  "name": "Headdress of Enduring Faith",
+  "slot": "Head",
+  "type": "Cloth"
+ },
+ "278319": {
+  "name": "Leggings of the White Summit",
+  "slot": "Legs",
+  "type": "Leather"
+ },
+ "278320": {
+  "name": "Waistband of Ala'ro",
+  "slot": "Waist",
+  "type": "Mail"
+ },
+ "278321": {
+  "name": "Snowdrift Bindings",
+  "slot": "Wrist",
+  "type": "Mail"
+ },
+ "278322": {
+  "name": "Bearclaw Bracers",
+  "slot": "Wrist",
+  "type": "Plate"
+ },
+ "278323": {
+  "name": "Great Bear's Mark",
+  "slot": "Neck"
+ },
+ "278389": {
+  "name": "Wildweave Pants",
+  "slot": "Legs",
+  "type": "Cloth"
+ },
+ "278390": {
+  "name": "Godhunter Grips",
+  "slot": "Hands",
+  "type": "Leather"
+ },
+ "278392": {
+  "name": "Grovemender's Cinch",
+  "slot": "Waist",
+  "type": "Mail"
+ },
+ "278393": {
+  "name": "Primeval Beast Girdle",
+  "slot": "Waist",
+  "type": "Plate"
+ },
+ "278394": {
+  "name": "Drake Root Pauldrons",
+  "slot": "Shoulder",
+  "type": "Plate"
+ },
+ "278395": {
+  "name": "Band of the Bound Wyrm",
+  "slot": "Finger"
+ },
+ "278405": {
+  "name": "Despair's End",
+  "slot": "Held In Off-hand"
+ },
+ "278407": {
+  "name": "Gloves of Flourishing Grace",
+  "slot": "Hands",
+  "type": "Cloth"
+ },
+ "278408": {
+  "name": "Chaps of Faded Reverie",
+  "slot": "Legs",
+  "type": "Leather"
+ },
+ "278409": {
+  "name": "Ashleaf Treads",
+  "slot": "Feet",
+  "type": "Leather"
+ },
+ "278410": {
+  "name": "Spaulders of the King's Hunt",
+  "slot": "Shoulder",
+  "type": "Mail"
+ },
+ "278411": {
+  "name": "Legplates of Predatory Instinct",
+  "slot": "Legs",
+  "type": "Plate"
+ },
+ "278412": {
+  "name": "Cloak of the Unerring",
+  "slot": "Back"
+ },
+ "278413": {
+  "name": "Mirewoven Mitts",
+  "slot": "Hands",
+  "type": "Cloth"
+ },
+ "278414": {
+  "name": "Miststalker Leggings",
+  "slot": "Legs",
+  "type": "Leather"
+ },
+ "278416": {
+  "name": "Belt of Faded Steps",
+  "slot": "Waist",
+  "type": "Mail"
+ },
+ "278417": {
+  "name": "Helm of the Murkwatch",
+  "slot": "Head",
+  "type": "Mail"
+ },
+ "278418": {
+  "name": "Suffocating Gauntlets",
+  "slot": "Hands",
+  "type": "Plate"
+ },
+ "278419": {
+  "name": "Old Gloomlurker Eye",
+  "slot": "Trinket"
+ },
+ "278420": {
+  "name": "Robe of Unseen Whispers",
+  "slot": "Chest",
+  "type": "Cloth"
+ },
+ "278421": {
+  "name": "Spaulders of Lost Paths",
+  "slot": "Shoulder",
+  "type": "Leather"
+ },
+ "278422": {
+  "name": "Gloomhide Chestguard",
+  "slot": "Chest",
+  "type": "Mail"
+ },
+ "278424": {
+  "name": "Girdle of the Drowned",
+  "slot": "Waist",
+  "type": "Plate"
+ },
+ "278425": {
+  "name": "Patient Terror Pauldrons",
+  "slot": "Shoulder",
+  "type": "Plate"
+ },
+ "278426": {
+  "name": "Gloomrunner's Ring",
+  "slot": "Finger"
+ },
+ "278427": {
+  "name": "Worldspine Maul",
+  "slot": "Two-Hand",
+  "type": "Mace"
+ },
+ "278428": {
+  "name": "Cincture of Possession",
+  "slot": "Waist",
+  "type": "Cloth"
+ },
+ "278429": {
+  "name": "Dreambound Husk",
+  "slot": "Chest",
+  "type": "Leather"
+ },
+ "278430": {
+  "name": "Rothide Handguards",
+  "slot": "Hands",
+  "type": "Leather"
+ },
+ "278431": {
+  "name": "Pauldrons of the Hollow God",
+  "slot": "Shoulder",
+  "type": "Mail"
+ },
+ "278432": {
+  "name": "Helm of the Empty Vessel",
+  "slot": "Head",
+  "type": "Plate"
+ },
+ "278433": {
+  "name": "Loop of Lingering Echoes",
+  "slot": "Finger"
+ },
+ "278434": {
+  "name": "Specterskin Bracers",
+  "slot": "Wrist",
+  "type": "Cloth"
+ },
+ "278435": {
+  "name": "Bands of the Abyss",
+  "slot": "Wrist",
+  "type": "Leather"
+ },
+ "278436": {
+  "name": "Leggings of Borrowed Flesh",
+  "slot": "Legs",
+  "type": "Mail"
+ },
+ "278438": {
+  "name": "Soulwake Gauntlets",
+  "slot": "Hands",
+  "type": "Mail"
+ },
+ "278439": {
+  "name": "Monolith Sabatons",
+  "slot": "Feet",
+  "type": "Plate"
+ },
+ "278440": {
+  "name": "Totem of The Undergrove",
+  "slot": "Relic",
+  "type": "Totem"
+ },
+ "278441": {
+  "name": "Dreamless Sky Epaulets",
+  "slot": "Shoulder",
+  "type": "Cloth"
+ },
+ "278442": {
+  "name": "Sunken Spaulders",
+  "slot": "Shoulder",
+  "type": "Leather"
+ },
+ "278443": {
+  "name": "Leggings of Ancient Council",
+  "slot": "Legs",
+  "type": "Mail"
+ },
+ "278444": {
+  "name": "Boots of Emerald Lightning",
+  "slot": "Feet",
+  "type": "Mail"
+ },
+ "278445": {
+  "name": "Vambraces of Bound Spirit",
+  "slot": "Wrist",
+  "type": "Plate"
+ },
+ "278446": {
+  "name": "Cloak of the Verdant Conclave",
+  "slot": "Back"
+ },
+ "278447": {
+  "name": "Sacred Glade Talwar",
+  "slot": "One-Hand",
+  "type": "Sword"
+ },
+ "278448": {
+  "name": "Lucid Slumber Leggings",
+  "slot": "Legs",
+  "type": "Cloth"
+ },
+ "278449": {
+  "name": "Tunic of the Restless",
+  "slot": "Chest",
+  "type": "Leather"
+ },
+ "278450": {
+  "name": "Phantomspeaker Mask",
+  "slot": "Head",
+  "type": "Mail"
+ },
+ "278451": {
+  "name": "Crown of Vigilance",
+  "slot": "Head",
+  "type": "Plate"
+ },
+ "278453": {
+  "name": "Whisperchain Amulet",
+  "slot": "Neck"
+ },
+ "278454": {
+  "name": "Astralthorn Dagger",
+  "slot": "Main Hand",
+  "type": "Dagger"
+ },
+ "278455": {
+  "name": "Footwraps of Serenity",
+  "slot": "Feet",
+  "type": "Cloth"
+ },
+ "278456": {
+  "name": "Rootbinder's Boots",
+  "slot": "Feet",
+  "type": "Leather"
+ },
+ "278457": {
+  "name": "Starsong Circlet",
+  "slot": "Head",
+  "type": "Leather"
+ },
+ "278458": {
+  "name": "Bracers of Natural Order",
+  "slot": "Wrist",
+  "type": "Mail"
+ },
+ "278459": {
+  "name": "Direclaw Greaves",
+  "slot": "Feet",
+  "type": "Plate"
+ },
+ "278460": {
+  "name": "Idol of the Wild Court",
+  "slot": "Relic",
+  "type": "Idol"
+ },
+ "278461": {
+  "name": "Secare'alas, Edge of Shattering Skies",
+  "slot": "One-Hand",
+  "type": "Dagger"
+ },
+ "278463": {
+  "name": "Shriekstep Slippers",
+  "slot": "Feet",
+  "type": "Cloth"
+ },
+ "278464": {
+  "name": "Gloves of Bitter Service",
+  "slot": "Hands",
+  "type": "Leather"
+ },
+ "278473": {
+  "name": "Sky-Shorn Bracers",
+  "slot": "Wrist",
+  "type": "Mail"
+ },
+ "278474": {
+  "name": "Legplates of Mourning",
+  "slot": "Legs",
+  "type": "Plate"
+ },
+ "278475": {
+  "name": "Gorget of Remorse",
+  "slot": "Neck"
+ },
+ "278476": {
+  "name": "Bark of the Scale",
+  "slot": "Trinket"
+ },
+ "278477": {
+  "name": "Sorlandris, Branch of a Thousand Shapes",
+  "slot": "Two-Hand",
+  "type": "Staff"
+ },
+ "278478": {
+  "name": "Temerabor, Greatsword of Reckoning",
+  "slot": "Two-Hand",
+  "type": "Sword"
+ },
+ "278480": {
+  "name": "Foreststalker Treads",
+  "slot": "Feet",
+  "type": "Leather"
+ },
+ "278481": {
+  "name": "Final Bloom Spaulders",
+  "slot": "Shoulder",
+  "type": "Mail"
+ },
+ "278486": {
+  "name": "Mortal King Legguards",
+  "slot": "Legs",
+  "type": "Plate"
+ },
+ "278487": {
+  "name": "Wild God's Favor",
+  "slot": "Trinket"
+ },
+ "278488": {
+  "name": "Thaloruun, Crown of the Wild King",
+  "slot": "Head",
+  "type": "Leather"
+ },
+ "278495": {
+  "name": "King's Covenant",
+  "slot": "Neck"
+ },
+ "278496": {
+  "name": "Starbreaker Gauntlets",
+  "slot": "Hands",
+  "type": "Mail"
+ },
+ "278497": {
+  "name": "Cord of Ancient Burden",
+  "slot": "Waist",
+  "type": "Leather"
+ },
+ "278498": {
+  "name": "Astraea's Promise",
+  "slot": "Finger"
+ },
+ "278499": {
+  "name": "Kindred Bands",
+  "slot": "Wrist",
+  "type": "Mail"
+ },
+ "278500": {
+  "name": "Convergence Plate",
+  "slot": "Chest",
+  "type": "Plate"
+ },
+ "278501": {
+  "name": "Blackthorne Boots",
+  "slot": "Feet",
+  "type": "Cloth"
+ },
+ "278502": {
+  "name": "Stillwind's Bindings",
+  "slot": "Wrist",
+  "type": "Leather"
+ },
+ "278503": {
+  "name": "Boots of Hidden Tracks",
+  "slot": "Feet",
+  "type": "Leather"
+ },
+ "278504": {
+  "name": "Gharalis' Nightmare",
+  "slot": "Neck"
+ },
+ "278505": {
+  "name": "Shackles of Lost Sisters",
+  "slot": "Wrist",
+  "type": "Cloth"
+ },
+ "278506": {
+  "name": "Ring of Root and Star",
+  "slot": "Finger"
+ },
+ "278507": {
+  "name": "Dream Prison Shackles",
+  "slot": "Wrist",
+  "type": "Plate"
+ },
+ "278508": {
+  "name": "Last Seer's Handwraps",
+  "slot": "Hands",
+  "type": "Cloth"
+ },
+ "278509": {
+  "name": "Vest of the Lightless Sky",
+  "slot": "Chest",
+  "type": "Leather"
+ },
+ "278510": {
+  "name": "Thunderwake Handguards",
+  "slot": "Hands",
+  "type": "Mail"
+ },
+ "278511": {
+  "name": "Kaldorei Resistance Leggings",
+  "slot": "Legs",
+  "type": "Mail"
+ },
+ "278513": {
+  "name": "Belt of Fallen Kingdoms",
+  "slot": "Waist",
+  "type": "Plate"
+ },
+ "278514": {
+  "name": "Shroud of Bygone Thrones",
+  "slot": "Back"
+ },
+ "278519": {
+  "name": "Votive Ring",
+  "slot": "Finger"
+ },
+ "278520": {
+  "name": "Moonscribe Trousers",
+  "slot": "Legs",
+  "type": "Cloth"
+ },
+ "278522": {
+  "name": "Footpads of the Sisterhood",
+  "slot": "Feet",
+  "type": "Leather"
+ },
+ "278524": {
+  "name": "Moon Guard Warhelm",
+  "slot": "Head",
+  "type": "Mail"
+ },
+ "278526": {
+  "name": "Pauldrons of Zin-Azshari",
+  "slot": "Shoulder",
+  "type": "Plate"
+ },
+ "278537": {
+  "name": "Great-Horn Gauntlets",
+  "slot": "Hands",
+  "type": "Plate"
+ },
+ "278538": {
+  "name": "Oath of Elune",
+  "slot": "Neck"
+ },
+ "278539": {
+  "name": "Astral Veil",
+  "slot": "Back"
+ },
+ "278540": {
+  "name": "Starlight Throwing Knives",
+  "slot": "Thrown",
+  "type": "Thrown"
+ },
+ "278541": {
+  "name": "Vest of Unshackled Beasts",
+  "slot": "Chest",
+  "type": "Cloth"
+ },
+ "278542": {
+  "name": "Dreamsap Wristguards",
+  "slot": "Wrist",
+  "type": "Leather"
+ },
+ "278544": {
+  "name": "Wildfang Chainmail",
+  "slot": "Chest",
+  "type": "Mail"
+ },
+ "278545": {
+  "name": "Dawnbloom Bracers",
+  "slot": "Wrist",
+  "type": "Plate"
+ },
+ "278546": {
+  "name": "Shockseed Amulet",
+  "slot": "Neck"
+ },
+ "278547": {
+  "name": "Nighthunt Signet",
+  "slot": "Finger"
+ },
+ "278548": {
+  "name": "Sash of the Broodmother",
+  "slot": "Waist",
+  "type": "Cloth"
+ },
+ "278549": {
+  "name": "Bracers of Royal Authority",
+  "slot": "Wrist",
+  "type": "Plate"
+ },
+ "278550": {
+  "name": "Regent's Veil",
+  "slot": "Back"
+ },
+ "278551": {
+  "name": "Matron's Call",
+  "slot": "Main Hand",
+  "type": "Mace"
+ },
+ "278552": {
+  "name": "Grips of Influence",
+  "slot": "Hands",
+  "type": "Leather"
+ },
+ "278553": {
+  "name": "Prestor's Stride",
+  "slot": "Legs",
+  "type": "Mail"
+ },
+ "278555": {
+  "name": "Deepscar Knucklebreaker",
+  "slot": "One-Hand",
+  "type": "Mace"
+ },
+ "278607": {
+  "name": "Auroral Epaulets",
+  "slot": "Shoulder",
+  "type": "Leather"
+ },
+ "278611": {
+  "name": "Legguards of Bitter Cold",
+  "slot": "Legs",
+  "type": "Mail"
+ },
+ "278614": {
+  "name": "Strataspike",
+  "slot": "Two-Hand",
+  "type": "Polearm"
+ },
+ "278615": {
+  "name": "Crown of the Hollow Queen",
+  "slot": "Head",
+  "type": "Cloth"
+ },
+ "278616": {
+  "name": "Winterhide Cinch",
+  "slot": "Waist",
+  "type": "Leather"
+ },
+ "278656": {
+  "name": "Snowrunners",
+  "slot": "Feet",
+  "type": "Mail"
+ },
+ "278657": {
+  "name": "Deepwell Armguards",
+  "slot": "Wrist",
+  "type": "Plate"
+ },
+ "278658": {
+  "name": "Crystalline Rampart",
+  "slot": "Off Hand",
+  "type": "Shield"
+ },
+ "278659": {
+  "name": "Webwoven Sash",
+  "slot": "Waist",
+  "type": "Cloth"
+ },
+ "278660": {
+  "name": "Twin Fang Mantle",
+  "slot": "Shoulder",
+  "type": "Leather"
+ },
+ "278661": {
+  "name": "Hexcalibur",
+  "slot": "Two-Hand",
+  "type": "Sword"
+ },
+ "278662": {
+  "name": "Garb of Endless Gleam",
+  "slot": "Chest",
+  "type": "Cloth"
+ },
+ "278663": {
+  "name": "Cabochon-Stitched Leggings",
+  "slot": "Legs",
+  "type": "Leather"
+ },
+ "278664": {
+  "name": "Gallowsbough",
+  "slot": "Two-Hand",
+  "type": "Staff"
+ },
+ "278666": {
+  "name": "Crystalstring Hornbow",
+  "slot": "Ranged",
+  "type": "Bow"
+ },
+ "278667": {
+  "name": "Sorrow's Reflection",
+  "slot": "Ranged",
+  "type": "Wand"
+ },
+ "278668": {
+  "name": "The Tangleclaw",
+  "slot": "Main Hand",
+  "type": "Fist Weapon"
+ },
+ "278669": {
+  "name": "Blackmaw Chopper",
+  "slot": "Two-Hand",
+  "type": "Axe"
+ },
+ "278913": {
+  "name": "Umbrinoth's Heart",
+  "slot": "Neck"
+ },
+ "278914": {
+  "name": "Crystalheart Skullcap",
+  "slot": "Head",
+  "type": "Mail"
+ },
+ "278916": {
+  "name": "Waistguard of Hidden Splendor",
+  "slot": "Waist",
+  "type": "Plate"
+ },
+ "278918": {
+  "name": "Gemcutter's Grips",
+  "slot": "Hands",
+  "type": "Mail"
+ },
+ "278919": {
+  "name": "Pulsewalker Boots",
+  "slot": "Feet",
+  "type": "Mail"
+ },
+ "278920": {
+  "name": "Talusguard Legplates",
+  "slot": "Legs",
+  "type": "Plate"
+ },
+ "278921": {
+  "name": "Ring of Violet Diamonds",
+  "slot": "Finger"
+ },
+ "278927": {
+  "name": "Purified Loop",
+  "slot": "Finger"
+ },
+ "278928": {
+  "name": "Manaflow Bracers",
+  "slot": "Wrist",
+  "type": "Cloth"
+ },
+ "278929": {
+  "name": "Moonmist Mask",
+  "slot": "Head",
+  "type": "Leather"
+ },
+ "278930": {
+  "name": "Stillwater Striders",
+  "slot": "Feet",
+  "type": "Leather"
+ },
+ "278931": {
+  "name": "Breastplate of the Drowned Moon",
+  "slot": "Chest",
+  "type": "Mail"
+ },
+ "278932": {
+  "name": "Undertow Legplates",
+  "slot": "Legs",
+  "type": "Plate"
+ },
+ "278933": {
+  "name": "Riptide Pendant",
+  "slot": "Neck"
+ },
+ "278934": {
+  "name": "Dreadspun Legwraps",
+  "slot": "Legs",
+  "type": "Cloth"
+ },
+ "278935": {
+  "name": "Scarletfang Vest",
+  "slot": "Chest",
+  "type": "Leather"
+ },
+ "278936": {
+  "name": "Mask of the Dreadmother",
+  "slot": "Head",
+  "type": "Leather"
+ },
+ "278937": {
+  "name": "Flickerstep Treads",
+  "slot": "Feet",
+  "type": "Mail"
+ },
+ "278938": {
+  "name": "Venomclasp Gauntlets",
+  "slot": "Hands",
+  "type": "Plate"
+ },
+ "278939": {
+  "name": "The Hanging Thread",
+  "slot": "Trinket"
+ },
+ "278941": {
+  "name": "Songwood Grasps",
+  "slot": "Hands",
+  "type": "Leather"
+ },
+ "278942": {
+  "name": "Gravesilk Mantle",
+  "slot": "Shoulder",
+  "type": "Mail"
+ },
+ "278943": {
+  "name": "Bracers of Elsewhere",
+  "slot": "Wrist",
+  "type": "Mail"
+ },
+ "278946": {
+  "name": "Deepburn Mantle",
+  "slot": "Shoulder",
+  "type": "Cloth"
+ },
+ "278947": {
+  "name": "Hands of the Ancestors",
+  "slot": "Hands",
+  "type": "Leather"
+ },
+ "278958": {
+  "name": "Greatbear Legguards",
+  "slot": "Legs",
+  "type": "Leather"
+ },
+ "278959": {
+  "name": "Skyhowl Spaulder",
+  "slot": "Shoulder",
+  "type": "Mail"
+ },
+ "278960": {
+  "name": "Crown of the Blackmaw",
+  "slot": "Head",
+  "type": "Plate"
+ },
+ "278961": {
+  "name": "Earthshaker Sabatons",
+  "slot": "Feet",
+  "type": "Plate"
+ },
+ "278962": {
+  "name": "Omenfur Pelt",
+  "slot": "Back"
+ },
+ "278963": {
+  "name": "Totem of Elders",
+  "slot": "Relic",
+  "type": "Totem"
+ },
+ "278964": {
+  "name": "Darlissa's Embrace",
+  "slot": "Chest",
+  "type": "Cloth"
+ },
+ "278965": {
+  "name": "Lover's Guile",
+  "slot": "Waist",
+  "type": "Leather"
+ },
+ "278966": {
+  "name": "Footpads of Secret Trysts",
+  "slot": "Feet",
+  "type": "Leather"
+ },
+ "278967": {
+  "name": "Kilt of Eternal Devotion",
+  "slot": "Legs",
+  "type": "Mail"
+ },
+ "278968": {
+  "name": "Mantle of Desire",
+  "slot": "Shoulder",
+  "type": "Plate"
+ },
+ "278969": {
+  "name": "Idol of Primal Attraction",
+  "slot": "Relic",
+  "type": "Idol"
+ },
+ "278975": {
+  "name": "Inverted Stopwatch",
+  "slot": "Trinket"
+ },
+ "278977": {
+  "name": "Nightwarden Bindings",
+  "slot": "Wrist",
+  "type": "Leather"
+ },
+ "278981": {
+  "name": "Signet of Darkhallow",
+  "slot": "Finger"
+ },
+ "278988": {
+  "name": "Legionmaster's Handgrips",
+  "slot": "Hands",
+  "type": "Mail"
+ },
+ "278992": {
+  "name": "Barrow Bastion",
+  "slot": "Off Hand",
+  "type": "Shield"
+ },
+ "279024": {
+  "name": "Corrupted Chestguard of the Warden",
+  "classes": [
+   "hunter",
+   "mage",
+   "druid"
+  ]
+ },
+ "279025": {
+  "name": "Corrupted Chestguard of the Sentinel",
+  "classes": [
+   "paladin",
+   "rogue",
+   "priest"
+  ]
+ },
+ "279026": {
+  "name": "Corrupted Chestguard of the Harbinger",
+  "classes": [
+   "warrior",
+   "shaman",
+   "warlock"
+  ]
+ },
+ "279028": {
+  "name": "Corrupted Pauldrons of the Warden",
+  "classes": [
+   "hunter",
+   "mage",
+   "druid"
+  ]
+ },
+ "279029": {
+  "name": "Corrupted Pauldrons of the Sentinel",
+  "classes": [
+   "paladin",
+   "rogue",
+   "priest"
+  ]
+ },
+ "279030": {
+  "name": "Corrupted Pauldrons of the Harbinger",
+  "classes": [
+   "warrior",
+   "shaman",
+   "warlock"
+  ]
+ },
+ "279031": {
+  "name": "Corrupted Helm of the Warden",
+  "classes": [
+   "hunter",
+   "mage",
+   "druid"
+  ]
+ },
+ "279032": {
+  "name": "Corrupted Helm of the Sentinel",
+  "classes": [
+   "paladin",
+   "rogue",
+   "priest"
+  ]
+ },
+ "279033": {
+  "name": "Corrupted Helm of the Harbinger",
+  "classes": [
+   "warrior",
+   "shaman",
+   "warlock"
+  ]
+ },
+ "279034": {
+  "name": "Corrupted Gloves of the Warden",
+  "classes": [
+   "hunter",
+   "mage",
+   "druid"
+  ]
+ },
+ "279035": {
+  "name": "Corrupted Gloves of the Sentinel",
+  "classes": [
+   "paladin",
+   "rogue",
+   "priest"
+  ]
+ },
+ "279036": {
+  "name": "Corrupted Gloves of the Harbinger",
+  "classes": [
+   "warrior",
+   "shaman",
+   "warlock"
+  ]
+ },
+ "279037": {
+  "name": "Corrupted Leggings of the Warden",
+  "classes": [
+   "hunter",
+   "mage",
+   "druid"
+  ]
+ },
+ "279038": {
+  "name": "Corrupted Leggings of the Sentinel",
+  "classes": [
+   "paladin",
+   "rogue",
+   "priest"
+  ]
+ },
+ "279039": {
+  "name": "Corrupted Leggings of the Harbinger",
+  "classes": [
+   "warrior",
+   "shaman",
+   "warlock"
+  ]
+ },
+ "279040": {
+  "name": "Corrupted Boots of the Warden",
+  "classes": [
+   "hunter",
+   "mage",
+   "druid"
+  ]
+ },
+ "279041": {
+  "name": "Corrupted Boots of the Sentinel",
+  "classes": [
+   "paladin",
+   "rogue",
+   "priest"
+  ]
+ },
+ "279042": {
+  "name": "Corrupted Boots of the Harbinger",
+  "classes": [
+   "warrior",
+   "shaman",
+   "warlock"
+  ]
+ },
+ "279047": {
+  "name": "Black Court Bindings",
+  "slot": "Wrist",
+  "type": "Cloth"
+ },
+ "279298": {
+  "name": "Formula: Totem of Urgency",
+  "slot": "Relic",
+  "type": "Totem"
+ },
+ "279301": {
+  "name": "Pattern: Elderwild Waistcord",
+  "slot": "Waist",
+  "type": "Leather"
+ },
+ "279308": {
+  "name": "Plans: Ironwood Blade",
+  "slot": "One-Hand",
+  "type": "Sword"
+ },
+ "279310": {
+  "name": "Plans: Greenhammer",
+  "slot": "One-Hand",
+  "type": "Mace"
+ },
+ "279311": {
+  "name": "Plans: Evergreen Shield",
+  "slot": "Off Hand",
+  "type": "Shield"
+ },
+ "279319": {
+  "name": "Pattern: Cloak of Earth and Sky",
+  "slot": "Back",
+  "classes": [
+   "shaman",
+   "druid"
+  ]
+ },
+ "279322": {
+  "name": "Schematic: Hyper Deluxe Sniper Rifle Mk XVII",
+  "slot": "Ranged",
+  "type": "Gun"
+ },
+ "279482": {
+  "name": "Mantle of Malignant Ascension",
+  "slot": "Shoulder",
+  "type": "Leather"
+ },
+ "279484": {
+  "name": "Shawl of the Seventh Vision",
+  "slot": "Head",
+  "type": "Cloth"
+ },
+ "279485": {
+  "name": "Gloves of Unbound Thought",
+  "slot": "Hands",
+  "type": "Leather"
+ },
+ "279486": {
+  "name": "Dynastic Breastplate",
+  "slot": "Chest",
+  "type": "Plate"
+ },
+ "279487": {
+  "name": "Shoulders of the First Priestess",
+  "slot": "Shoulder",
+  "type": "Cloth"
+ },
+ "279488": {
+  "name": "Nightsaber Leggings",
+  "slot": "Legs",
+  "type": "Leather"
+ },
+ "279489": {
+  "name": "Starcaller Cord",
+  "slot": "Waist",
+  "type": "Mail"
+ },
+ "279490": {
+  "name": "Vanguard Greathelm",
+  "slot": "Head",
+  "type": "Plate"
+ },
+ "279491": {
+  "name": "Stagspeaker Sash",
+  "slot": "Waist",
+  "type": "Cloth"
+ },
+ "279492": {
+  "name": "Boots of Gentle Rain",
+  "slot": "Feet",
+  "type": "Mail"
+ },
+ "279493": {
+  "name": "Chillhowl's Dominion",
+  "slot": "Hands",
+  "type": "Plate"
+ },
+ "279494": {
+  "name": "Vambraces of Echoing Stone",
+  "slot": "Wrist",
+  "type": "Mail"
+ },
+ "279495": {
+  "name": "Leggings of Overwhelming Power",
+  "slot": "Legs",
+  "type": "Cloth"
+ },
+ "279496": {
+  "name": "Broodweaver's Sabatons",
+  "slot": "Feet",
+  "type": "Plate"
+ },
+ "279497": {
+  "name": "Warbelt of the Wildlord",
+  "slot": "Waist",
+  "type": "Mail"
+ },
+ "279498": {
+  "name": "Locket of Forbidden Love",
+  "slot": "Neck"
+ },
+ "279511": {
+  "name": "Rootsilk Cuffs",
+  "slot": "Wrist",
+  "type": "Cloth"
+ },
+ "279512": {
+  "name": "Ring of Feral Hunger",
+  "slot": "Finger"
+ },
+ "279513": {
+  "name": "Dream's Divide",
+  "slot": "Main Hand",
+  "type": "Dagger"
+ },
+ "279514": {
+  "name": "Springtide Sash",
+  "slot": "Waist",
+  "type": "Leather"
+ },
+ "279515": {
+  "name": "Howling Peak Helm",
+  "slot": "Head",
+  "type": "Mail"
+ },
+ "279516": {
+  "name": "Overgrowth Leggings",
+  "slot": "Legs",
+  "type": "Mail"
+ },
+ "279517": {
+  "name": "Frost Giant Belt",
+  "slot": "Waist",
+  "type": "Plate"
+ },
+ "279518": {
+  "name": "Nordrassil's Ward",
+  "slot": "Finger"
+ },
+ "279519": {
+  "name": "Gift of Cenarius"
+ },
+ "280205": {
+  "name": "Cloak of Wild Majesty",
+  "slot": "Back"
+ },
+ "280206": {
+  "name": "Abysswalker Greathammer",
+  "slot": "Two-Hand",
+  "type": "Mace"
+ },
+ "280207": {
+  "name": "Amalgamation Splitter",
+  "slot": "One-Hand",
+  "type": "Axe"
+ },
+ "280208": {
+  "name": "Bracers of the Unmade King",
+  "slot": "Wrist",
+  "type": "Cloth"
+ },
+ "280209": {
+  "name": "Gloves of Stolen Divinity",
+  "slot": "Hands",
+  "type": "Leather"
+ },
+ "280210": {
+  "name": "Ritualforged Breastplate",
+  "slot": "Chest",
+  "type": "Mail"
+ },
+ "280211": {
+  "name": "Bracers of Borrowed Power",
+  "slot": "Wrist",
+  "type": "Plate"
+ },
+ "280213": {
+  "name": "Darkened Apotheosis Signet",
+  "slot": "Finger"
+ },
+ "291869": {
+  "name": "Wild God's Blessing",
+  "slot": "Trinket"
+ }
+}

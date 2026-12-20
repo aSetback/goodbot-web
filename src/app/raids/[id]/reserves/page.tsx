@@ -1,12 +1,11 @@
 import { notFound } from "next/navigation";
 import { Op } from "sequelize";
-import { auth } from "@/auth";
-import { Raid, Signup, RaidReserve, ReserveItem } from "@/lib/models";
-import { getUserGuilds } from "@/lib/discord";
-import { hasRaidAccess } from "@/lib/requireRaidAccess";
+import { Signup, RaidReserve, ReserveItem } from "@/lib/models";
+import { getAccessibleRaid } from "@/lib/requireRaidAccess";
 import { formatRaidDate } from "@/lib/formatRaidDate";
 import { Breadcrumbs } from "../../Breadcrumbs";
 import { RaidTabs } from "../../RaidTabs";
+import { reserveRaidKeys } from "@/lib/reserveRaidKeys";
 import { ReserveSelect } from "./ReserveSelect";
 import { SoftReserveToggle } from "./SoftReserveToggle";
 
@@ -15,20 +14,8 @@ export default async function AdminReservesPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
-  const raidID = Number(id);
-
-  const raid = await Raid.findByPk(raidID);
+  const raid = await getAccessibleRaid((await params).id);
   if (!raid) {
-    notFound();
-  }
-
-  const session = await auth();
-  if (!session?.accessToken || !session.discordId) {
-    notFound();
-  }
-  const guilds = await getUserGuilds(session.accessToken);
-  if (!hasRaidAccess(guilds, raid, session.discordId)) {
     notFound();
   }
 
@@ -38,7 +25,7 @@ export default async function AdminReservesPage({
     order: [["player", "ASC"]],
   });
 
-  const raidParts = raid.raid.split("+");
+  const raidParts = await reserveRaidKeys(raid);
   const items = await ReserveItem.findAll({
     where: { raid: { [Op.in]: raidParts } },
     order: [["name", "ASC"]],
