@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Op } from "sequelize";
 import { auth } from "@/auth";
@@ -5,11 +6,21 @@ import { Signup, RaidReserve, ReserveItem, Character, Settings } from "@/lib/mod
 import { reserveRaidKeys } from "@/lib/reserveRaidKeys";
 import { ownsSignup, raidFromReserveToken, reserveViewer } from "@/lib/reserveAccess";
 import { raidTypeName } from "@/lib/raidsCatalog";
+import { reserveLinkMetadata } from "@/lib/reserveLinkMetadata";
 import { wowheadItemUrl } from "@/lib/wowhead";
 import { itemClasses, playerClass } from "@/lib/itemClasses";
 import { classRoleEmojiUrl, getClassRoleEmojis } from "@/lib/botInternalApi";
 import { WowheadTooltips } from "@/components/WowheadTooltips";
 import { ReserveTable, type ReserveRow } from "./ReserveTable";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}): Promise<Metadata> {
+  const raid = await raidFromReserveToken((await params).token);
+  return raid ? reserveLinkMetadata(raid) : {};
+}
 
 export default async function ReservesPage({
   params,
@@ -18,8 +29,9 @@ export default async function ReservesPage({
 }) {
   const session = await auth();
   if (!session) {
-    // Next.js middleware normally catches this first; this is a fallback.
-    notFound();
+    // proxy.ts sends people to sign in first; only link-preview crawlers get
+    // here, and all they need is the metadata above.
+    return <p className="px-6 py-12 text-sm">Sign in with Discord to see this raid&apos;s reserves.</p>;
   }
 
   const { token } = await params;

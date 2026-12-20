@@ -10,8 +10,16 @@ import { NextResponse } from "next/server";
 // leave new top-level pages (and the [hash] catch-all) unprotected.
 const PUBLIC_PREFIXES = ["/api/auth", "/signin", "/dashboard/admin"];
 
+// Chat apps fetch a shared link without a session. Redirecting them to /signin
+// makes Discord preview its own login page, so on reserve links they get
+// through to the page, which shows signed-out visitors only its link-preview
+// metadata. The user agent can be faked, so nothing private may render there.
+const LINK_PREVIEW_BOTS = /Discordbot|Slackbot|Twitterbot|facebookexternalhit|WhatsApp|TelegramBot/i;
+
 export default auth((req) => {
   const { pathname } = req.nextUrl;
+  const isLinkPreview =
+    pathname.startsWith("/r/") && LINK_PREVIEW_BOTS.test(req.headers.get("user-agent") ?? "");
   // Static files served out of /public (images, etc.) aren't routes at all
   // in the PHP app, so they were never behind oauth -- match them by file
   // extension rather than hardcoding every public/ subdirectory.
@@ -19,6 +27,7 @@ export default auth((req) => {
   const isPublic =
     pathname === "/" ||
     isStaticAsset ||
+    isLinkPreview ||
     PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
   // A session can exist (req.auth truthy) with a Discord access token that
   // failed to refresh -- e.g. the user revoked the app's Discord
