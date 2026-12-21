@@ -31,7 +31,27 @@ async function raidSignupIDs(raidID: number, signupIDs: number[]): Promise<Set<n
 
 export type GroupAssignment = { signupID: number; group: number };
 
-export async function saveRaidGroups(raidID: number, assignments: GroupAssignment[]) {
+// Next.js hides a thrown server-action error's message in production (the
+// page only sees "Minified React error"), so the actions the page calls
+// return { error } instead.
+export type ActionResult = { error?: string };
+
+async function attempt(action: () => Promise<void>): Promise<ActionResult> {
+  try {
+    await action();
+    return {};
+  } catch (err) {
+    console.error("Groups action failed", err);
+    const message = err instanceof Error ? err.message : String(err);
+    return { error: message.replace(/^Bot internal API error \d+ on [^:]+: /, "Discord said: ") };
+  }
+}
+
+export async function saveRaidGroups(raidID: number, assignments: GroupAssignment[]): Promise<ActionResult> {
+  return attempt(() => storeRaidGroups(raidID, assignments));
+}
+
+async function storeRaidGroups(raidID: number, assignments: GroupAssignment[]) {
   const { raid } = await loadRaid(raidID);
   const valid = await raidSignupIDs(raid.id, assignments.map((a) => Number(a.signupID)));
   const rows = assignments
@@ -45,16 +65,22 @@ export async function saveRaidGroups(raidID: number, assignments: GroupAssignmen
   revalidatePath(`/raids/${raidID}/groups`);
 }
 
-export async function saveAndPostRaidGroups(raidID: number, assignments: GroupAssignment[]) {
-  const { raid } = await loadRaid(raidID);
-  if (!hasRaidChannel(raid)) {
-    throw new Error("This raid has no Discord channel to post to.");
-  }
-  await saveRaidGroups(raidID, assignments);
-  await postRaidGroups(raid.id);
+export async function saveAndPostRaidGroups(raidID: number, assignments: GroupAssignment[]): Promise<ActionResult> {
+  return attempt(async () => {
+    const { raid } = await loadRaid(raidID);
+    if (!hasRaidChannel(raid)) {
+      throw new Error("This raid has no Discord channel to post to.");
+    }
+    await storeRaidGroups(raidID, assignments);
+    await postRaidGroups(raid.id);
+  });
 }
 
-export async function addGroupRule(raidID: number, kind: string, playerA: string, playerB: string) {
+export async function addGroupRule(raidID: number, kind: string, playerA: string, playerB: string): Promise<ActionResult> {
+  return attempt(() => storeGroupRule(raidID, kind, playerA, playerB));
+}
+
+async function storeGroupRule(raidID: number, kind: string, playerA: string, playerB: string) {
   const { raid, discordId } = await loadRaid(raidID);
   const a = playerA.trim();
   const b = playerB.trim();
@@ -65,10 +91,12 @@ export async function addGroupRule(raidID: number, kind: string, playerA: string
   revalidatePath(`/raids/${raidID}/groups`);
 }
 
-export async function deleteGroupRule(raidID: number, ruleID: number) {
-  const { raid } = await loadRaid(raidID);
-  await RaidGroupRule.destroy({ where: { id: ruleID, guildID: raid.guildID } });
-  revalidatePath(`/raids/${raidID}/groups`);
+export async function deleteGroupRule(raidID: number, ruleID: number): Promise<ActionResult> {
+  return attempt(async () => {
+    const { raid } = await loadRaid(raidID);
+    await RaidGroupRule.destroy({ where: { id: ruleID, guildID: raid.guildID } });
+    revalidatePath(`/raids/${raidID}/groups`);
+  });
 }
 
 const GARGUL_CLASSES: Record<string, string> = {
@@ -83,7 +111,20 @@ export type GroupExport = { macros: string[]; gargul: string | null; reserveCoun
 // Invite macros and a Gargul soft-reserve import for one group, built from
 // the sign-ups currently in that column (saved or not). The Gargul string is
 // the same shape as the bot's /gargul (functions/reserves.js gargulExport).
-export async function getGroupExport(raidID: number, group: number, signupIDs: number[]): Promise<GroupExport> {
+export async function getGroupExport(
+  raidID: number,
+  group: number,
+  signupIDs: number[]
+): Promise<GroupExport | { error: string }> {
+  try {
+    return await buildGroupExport(raidID, group, signupIDs);
+  } catch (err) {
+    console.error("Group export failed", err);
+    return { error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+async function buildGroupExport(raidID: number, group: number, signupIDs: number[]): Promise<GroupExport> {
   const { raid } = await loadRaid(raidID);
   const valid = await raidSignupIDs(raid.id, signupIDs.map(Number));
   const signups = await Signup.findAll({

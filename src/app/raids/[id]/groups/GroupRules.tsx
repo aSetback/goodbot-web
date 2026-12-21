@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { addGroupRule, deleteGroupRule } from "./actions";
+import { addGroupRule, deleteGroupRule, type ActionResult } from "./actions";
 
 type Rule = { id: number; kind: "together" | "apart"; playerA: string; playerB: string };
 
@@ -14,11 +14,15 @@ export function GroupRules({ raidID, rules, playerNames }: { raidID: number; rul
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  function run(action: () => Promise<void>, after?: () => void) {
+  function run(action: () => Promise<ActionResult>, after?: () => void) {
     setError(null);
     startTransition(async () => {
       try {
-        await action();
+        const result = await action();
+        if (result.error) {
+          setError(result.error);
+          return;
+        }
         after?.();
       } catch (err) {
         setError(err instanceof Error ? err.message : "Something went wrong.");

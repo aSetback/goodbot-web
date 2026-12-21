@@ -10,7 +10,13 @@ import {
   suggestGroups,
   type GroupRule,
 } from "@/lib/groupSuggest";
-import { saveRaidGroups, saveAndPostRaidGroups, getGroupExport, type GroupExport } from "./actions";
+import {
+  saveRaidGroups,
+  saveAndPostRaidGroups,
+  getGroupExport,
+  type ActionResult,
+  type GroupExport,
+} from "./actions";
 
 export type BoardPlayer = {
   signupID: number;
@@ -122,11 +128,15 @@ export function GroupBoard({
       .filter((a) => a.group > 0);
   }
 
-  function run(action: () => Promise<void>, done: string) {
+  function run(action: () => Promise<ActionResult>, done: string) {
     setStatus(null);
     startTransition(async () => {
       try {
-        await action();
+        const result = await action();
+        if (result.error) {
+          setStatus({ kind: "error", text: result.error });
+          return;
+        }
         setDirty(false);
         setStatus({ kind: "ok", text: done });
       } catch (err) {
@@ -140,6 +150,10 @@ export function GroupBoard({
       try {
         const ids = players.filter((p) => groupOf(p.signupID) === group).map((p) => p.signupID);
         const result = await getGroupExport(raidID, group, ids);
+        if ("error" in result) {
+          setStatus({ kind: "error", text: result.error });
+          return;
+        }
         setExports((prev) => ({ ...prev, [group]: result }));
       } catch (err) {
         setStatus({ kind: "error", text: err instanceof Error ? err.message : "Something went wrong." });
@@ -205,6 +219,7 @@ export function GroupBoard({
 
       <p className="text-sm text-zinc-500">
         Drag players between groups, or click a player and then click the group to move them to.
+        {softreserve && " A red dot means no soft reserve yet."}
         {dirty && <span className="ml-2 font-medium text-amber-600">Unsaved changes.</span>}
       </p>
       {status && (
@@ -220,7 +235,7 @@ export function GroupBoard({
         </ul>
       )}
 
-      <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(220px, 1fr))` }}>
+      <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(240px, 1fr))` }}>
         {columns.map((group) => {
           const list = members(group);
           if (group === 0 && list.length === 0) return null;
@@ -279,9 +294,10 @@ export function GroupBoard({
                       {roleIcon && <img src={roleIcon} alt="" className="h-4 w-4" />}
                       <span className="truncate">{p.name}</span>
                       {softreserve && p.reserves === 0 && (
-                        <span className="text-xs opacity-70" title="No soft reserve">
-                          (no SR)
-                        </span>
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full bg-red-600 ring-1 ring-white/70"
+                          title="No soft reserve"
+                        />
                       )}
                       <span className="ml-auto font-mono text-xs font-semibold">{POSITION_LETTER[pos]}</span>
                     </li>
