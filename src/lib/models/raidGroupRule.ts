@@ -1,0 +1,31 @@
+import { DataTypes, Model, type InferAttributes, type InferCreationAttributes, type CreationOptional } from "sequelize";
+import { sequelize } from "@/lib/db";
+
+export type GroupRuleKind = "together" | "apart";
+
+// Mirrors the GoodBot bot's models/raidGroupRule.js -- same table, same
+// columns. Per-guild; players are matched by character name, case ignored.
+export class RaidGroupRule extends Model<InferAttributes<RaidGroupRule>, InferCreationAttributes<RaidGroupRule>> {
+  declare id: CreationOptional<number>;
+  declare guildID: string;
+  declare kind: GroupRuleKind;
+  declare playerA: string;
+  declare playerB: string;
+  declare memberID: string;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+
+RaidGroupRule.init(
+  {
+    id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+    guildID: { type: DataTypes.BIGINT, allowNull: false },
+    kind: { type: DataTypes.STRING(16), allowNull: false },
+    playerA: { type: DataTypes.STRING, allowNull: false },
+    playerB: { type: DataTypes.STRING, allowNull: false },
+    memberID: { type: DataTypes.BIGINT, allowNull: false },
+    createdAt: DataTypes.DATE,
+    updatedAt: DataTypes.DATE,
+  },
+  { sequelize, modelName: "raid_group_rule", tableName: "raid_group_rules" }
+);

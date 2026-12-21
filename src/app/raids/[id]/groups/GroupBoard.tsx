@@ -1,0 +1,360 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import type { ClassRoleEmoji } from "@/lib/botInternalApi";
+import {
+  POSITIONS,
+  POSITION_LETTER,
+  checkRules,
+  positionOf,
+  suggestGroups,
+  type GroupRule,
+} from "@/lib/groupSuggest";
+import { saveRaidGroups, saveAndPostRaidGroups, getGroupExport, type GroupExport } from "./actions";
+
+export type BoardPlayer = {
+  signupID: number;
+  name: string;
+  class: string | null;
+  role: string | null;
+  confirmed: boolean;
+  reserves: number;
+  group: number; // 0 = unassigned
+};
+
+// WoW class colors, like the guild's old spreadsheet.
+const CLASS_COLORS: Record<string, string> = {
+  warrior: "#C69B6D",
+  paladin: "#F48CBA",
+  hunter: "#AAD372",
+  rogue: "#FFF468",
+  priest: "#FFFFFF",
+  shaman: "#0070DD",
+  mage: "#3FC7EB",
+  warlock: "#8788EE",
+  druid: "#FF7C0A",
+  dk: "#C41E3A",
+  monk: "#00FF98",
+  dh: "#A330C9",
+  evoker: "#33937F",
+};
+const LIGHT_TEXT = new Set(["shaman", "dk", "dh", "evoker"]);
+
+function classKey(klass: string | null): string {
+  const k = (klass ?? "").toLowerCase().replace(/\s/g, "");
+  if (k === "deathknight") return "dk";
+  if (k === "demonhunter") return "dh";
+  return k;
+}
+
+function emojiUrl(emoji: ClassRoleEmoji | undefined): string | null {
+  return emoji ? `https://cdn.discordapp.com/emojis/${emoji.id}.${emoji.animated ? "gif" : "png"}` : null;
+}
+
+const MAX_GROUPS = 8;
+
+export function GroupBoard({
+  raidID,
+  players,
+  rules,
+  emojis,
+  canPost,
+  softreserve,
+}: {
+  raidID: number;
+  players: BoardPlayer[];
+  rules: (GroupRule & { id: number })[];
+  emojis: Record<string, ClassRoleEmoji>;
+  canPost: boolean;
+  softreserve: boolean;
+}) {
+  const initial = useMemo(() => new Map(players.map((p) => [p.signupID, p.group])), [players]);
+  const [assignment, setAssignment] = useState<Map<number, number>>(initial);
+  const [groupCount, setGroupCount] = useState(() =>
+    Math.min(MAX_GROUPS, Math.max(1, ...players.map((p) => p.group), Math.ceil(players.length / 20)))
+  );
+  const [selected, setSelected] = useState<number | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [status, setStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [exports, setExports] = useState<Record<number, GroupExport>>({});
+  const [isPending, startTransition] = useTransition();
+
+  const groupOf = (id: number) => {
+    const g = assignment.get(id) ?? 0;
+    return g > groupCount ? 0 : g;
+  };
+
+  const sortPlayers = (list: BoardPlayer[]) =>
+    list.slice().sort(
+      (a, b) =>
+        POSITIONS.indexOf(positionOf(a.role, a.class)) - POSITIONS.indexOf(positionOf(b.role, b.class)) ||
+        classKey(a.class).localeCompare(classKey(b.class)) ||
+        a.name.localeCompare(b.name)
+    );
+
+  const columns = [0, ...Array.from({ length: groupCount }, (_, i) => i + 1)];
+  const members = (group: number) => sortPlayers(players.filter((p) => groupOf(p.signupID) === group));
+  const effective = new Map(players.map((p) => [p.signupID, groupOf(p.signupID)]));
+  const warnings = checkRules(players, effective, rules);
+
+  function update(next: Map<number, number>) {
+    setAssignment(next);
+    setDirty(true);
+    setStatus(null);
+    setExports({});
+  }
+
+  function move(signupID: number, group: number) {
+    const next = new Map(assignment);
+    next.set(signupID, group);
+    update(next);
+    setSelected(null);
+  }
+
+  function suggest() {
+    const { assignment: suggested } = suggestGroups(players, groupCount, rules);
+    update(suggested);
+  }
+
+  function payload() {
+    return players
+      .map((p) => ({ signupID: p.signupID, group: groupOf(p.signupID) }))
+      .filter((a) => a.group > 0);
+  }
+
+  function run(action: () => Promise<void>, done: string) {
+    setStatus(null);
+    startTransition(async () => {
+      try {
+        await action();
+        setDirty(false);
+        setStatus({ kind: "ok", text: done });
+      } catch (err) {
+        setStatus({ kind: "error", text: err instanceof Error ? err.message : "Something went wrong." });
+      }
+    });
+  }
+
+  function loadExport(group: number) {
+    startTransition(async () => {
+      try {
+        const ids = players.filter((p) => groupOf(p.signupID) === group).map((p) => p.signupID);
+        const result = await getGroupExport(raidID, group, ids);
+        setExports((prev) => ({ ...prev, [group]: result }));
+      } catch (err) {
+        setStatus({ kind: "error", text: err instanceof Error ? err.message : "Something went wrong." });
+      }
+    });
+  }
+
+  const button =
+    "rounded-full border border-zinc-300 px-4 py-1.5 text-sm font-medium transition-colors hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-900";
+  const primary =
+    "rounded-full bg-amber-600 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-amber-700 disabled:opacity-50";
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-2 text-sm">
+          Groups
+          <input
+            type="number"
+            min={1}
+            max={MAX_GROUPS}
+            value={groupCount}
+            onChange={(e) => {
+              const n = Math.min(MAX_GROUPS, Math.max(1, Number(e.target.value) || 1));
+              setGroupCount(n);
+              setDirty(true);
+            }}
+            className="w-16 rounded border border-zinc-300 bg-transparent px-2 py-1 dark:border-zinc-700"
+          />
+        </label>
+        <span className="text-sm text-zinc-500">
+          {players.length} signed up · about {Math.ceil(players.length / groupCount)} per group
+        </span>
+        <div className="ml-auto flex flex-wrap gap-2">
+          <button type="button" className={button} disabled={isPending} onClick={suggest}>
+            Suggest groups
+          </button>
+          <button type="button" className={button} disabled={isPending} onClick={() => update(new Map())}>
+            Clear
+          </button>
+          <button
+            type="button"
+            className={button}
+            disabled={isPending}
+            onClick={() => run(() => saveRaidGroups(raidID, payload()), "Groups saved.")}
+          >
+            Save
+          </button>
+          {canPost && (
+            <button
+              type="button"
+              className={primary}
+              disabled={isPending}
+              onClick={() =>
+                run(() => saveAndPostRaidGroups(raidID, payload()), "Groups saved and posted to the raid channel.")
+              }
+            >
+              Save &amp; post to Discord
+            </button>
+          )}
+        </div>
+      </div>
+
+      <p className="text-sm text-zinc-500">
+        Drag players between groups, or click a player and then click the group to move them to.
+        {dirty && <span className="ml-2 font-medium text-amber-600">Unsaved changes.</span>}
+      </p>
+      {status && (
+        <p className={status.kind === "ok" ? "text-sm text-green-600" : "text-sm text-red-600 dark:text-red-400"}>
+          {status.text}
+        </p>
+      )}
+      {warnings.length > 0 && (
+        <ul className="rounded border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+          {warnings.map((w) => (
+            <li key={w}>{w}</li>
+          ))}
+        </ul>
+      )}
+
+      <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(220px, 1fr))` }}>
+        {columns.map((group) => {
+          const list = members(group);
+          if (group === 0 && list.length === 0) return null;
+          const counts = Object.fromEntries(POSITIONS.map((p) => [p, 0])) as Record<string, number>;
+          list.forEach((p) => counts[positionOf(p.role, p.class)]++);
+          const exp = exports[group];
+          return (
+            <div
+              key={group}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const id = Number(e.dataTransfer.getData("text/plain"));
+                if (id) move(id, group);
+              }}
+              onClick={() => selected !== null && move(selected, group)}
+              className={`flex flex-col rounded border p-2 ${
+                selected !== null ? "cursor-pointer border-amber-500" : "border-zinc-200 dark:border-zinc-800"
+              }`}
+            >
+              <div className="mb-2 flex items-baseline justify-between px-1">
+                <span className="font-medium">{group === 0 ? "Unassigned" : `Group ${group}`}</span>
+                <span className="text-xs text-zinc-500">
+                  {list.length} · {POSITIONS.map((p) => `${POSITION_LETTER[p]}${counts[p]}`).join(" ")}
+                </span>
+              </div>
+              <ul className="flex min-h-10 flex-col gap-px">
+                {list.map((p) => {
+                  const ck = classKey(p.class);
+                  const pos = positionOf(p.role, p.class);
+                  const classIcon = emojiUrl(emojis[ck]);
+                  const roleIcon = emojiUrl(emojis[(p.role ?? "").toLowerCase()]);
+                  return (
+                    <li
+                      key={p.signupID}
+                      draggable
+                      onDragStart={(e) => e.dataTransfer.setData("text/plain", String(p.signupID))}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelected(selected === p.signupID ? null : p.signupID);
+                      }}
+                      title={`${p.class ?? "unknown class"} · ${p.role ?? "unknown role"}${
+                        p.confirmed ? " · confirmed" : ""
+                      }${softreserve ? ` · ${p.reserves} reserve${p.reserves === 1 ? "" : "s"}` : ""}`}
+                      style={{
+                        backgroundColor: CLASS_COLORS[ck] ?? "#d4d4d8",
+                        color: LIGHT_TEXT.has(ck) ? "#fff" : "#111",
+                      }}
+                      className={`flex cursor-grab items-center gap-1.5 px-2 py-0.5 text-sm ${
+                        selected === p.signupID ? "outline-2 outline-offset-1 outline-amber-500" : ""
+                      }`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element -- Discord CDN */}
+                      {classIcon && <img src={classIcon} alt="" className="h-4 w-4" />}
+                      {/* eslint-disable-next-line @next/next/no-img-element -- Discord CDN */}
+                      {roleIcon && <img src={roleIcon} alt="" className="h-4 w-4" />}
+                      <span className="truncate">{p.name}</span>
+                      {softreserve && p.reserves === 0 && (
+                        <span className="text-xs opacity-70" title="No soft reserve">
+                          (no SR)
+                        </span>
+                      )}
+                      <span className="ml-auto font-mono text-xs font-semibold">{POSITION_LETTER[pos]}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              {group > 0 && list.length > 0 && (
+                <div className="mt-2 flex flex-col gap-2" onClick={(e) => e.stopPropagation()}>
+                  {!exp ? (
+                    <button type="button" className="text-left text-xs text-amber-600 hover:underline" disabled={isPending} onClick={() => loadExport(group)}>
+                      Invite macro{softreserve ? " / Gargul soft reserves" : ""}
+                    </button>
+                  ) : (
+                    <ExportPanel exp={exp} softreserve={softreserve} />
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function CopyBox({ label, value }: { label: string; value: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between text-xs text-zinc-500">
+        <span>{label}</span>
+        <button
+          type="button"
+          className="text-amber-600 hover:underline"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(value);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1200);
+            } catch {
+              // clipboard unavailable -- the text is still selectable below
+            }
+          }}
+        >
+          {copied ? "Copied!" : "Copy"}
+        </button>
+      </div>
+      <textarea
+        readOnly
+        value={value}
+        rows={3}
+        onFocus={(e) => e.target.select()}
+        className="w-full resize-y rounded border border-zinc-300 bg-transparent p-1 font-mono text-[11px] dark:border-zinc-700"
+      />
+    </div>
+  );
+}
+
+function ExportPanel({ exp, softreserve }: { exp: GroupExport; softreserve: boolean }) {
+  return (
+    <>
+      {exp.macros.map((macro, i) => (
+        <CopyBox key={i} label={exp.macros.length > 1 ? `Invite macro ${i + 1}/${exp.macros.length}` : "Invite macro"} value={macro} />
+      ))}
+      {softreserve &&
+        (exp.gargul ? (
+          <CopyBox label={`Gargul import (${exp.reserveCount} reserves) — /gl softres → Import`} value={exp.gargul} />
+        ) : (
+          <p className="text-xs text-zinc-500">No soft reserves in this group.</p>
+        ))}
+      {exp.skipped.length > 0 && (
+        <p className="text-xs text-zinc-500">Skipped (no item ID on file): {exp.skipped.join(", ")}</p>
+      )}
+    </>
+  );
+}

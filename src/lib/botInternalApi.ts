@@ -43,6 +43,12 @@ export async function pingRaid(channelID: string, type: PingType): Promise<void>
   await callBotApi("/raid/ping", { channelID, type });
 }
 
+// Posts the raid's saved group split to its channel, one embed per group
+// (bot: functions/raidGroups.js).
+export async function postRaidGroups(raidID: number): Promise<void> {
+  await callBotApi("/raid/groups/post", { raidID });
+}
+
 export async function archiveRaidChannel(channelID: string): Promise<void> {
   await callBotApi("/raid/archive", { channelID });
 }
