@@ -3,9 +3,12 @@
 import { useMemo, useState, useTransition } from "react";
 import type { ClassRoleEmoji } from "@/lib/botInternalApi";
 import {
+  BENCH,
   POSITIONS,
   POSITION_LETTER,
+  checkOfficers,
   checkRules,
+  officerMatcher,
   positionOf,
   suggestGroups,
   type GroupRule,
@@ -25,7 +28,7 @@ export type BoardPlayer = {
   role: string | null;
   confirmed: boolean;
   reserves: number;
-  group: number; // 0 = unassigned
+  group: number; // 0 = unassigned, BENCH = bench
 };
 
 // WoW class colors, like the guild's old spreadsheet.
@@ -58,11 +61,21 @@ function emojiUrl(emoji: ClassRoleEmoji | undefined): string | null {
 }
 
 const MAX_GROUPS = 8;
+const DEFAULT_GROUP_SIZE = 20;
+
+// A few extra sign-ups go to the bench; more than that start another group.
+function defaultGroupCount(players: BoardPlayer[]): number {
+  const saved = Math.max(0, ...players.filter((p) => p.group !== BENCH).map((p) => p.group));
+  const full = Math.floor(players.length / DEFAULT_GROUP_SIZE);
+  const count = saved || (players.length % DEFAULT_GROUP_SIZE > 5 ? full + 1 : full);
+  return Math.min(MAX_GROUPS, Math.max(1, count));
+}
 
 export function GroupBoard({
   raidID,
   players,
   rules,
+  officers,
   emojis,
   canPost,
   softreserve,
@@ -70,15 +83,15 @@ export function GroupBoard({
   raidID: number;
   players: BoardPlayer[];
   rules: (GroupRule & { id: number })[];
+  officers: string[];
   emojis: Record<string, ClassRoleEmoji>;
   canPost: boolean;
   softreserve: boolean;
 }) {
   const initial = useMemo(() => new Map(players.map((p) => [p.signupID, p.group])), [players]);
   const [assignment, setAssignment] = useState<Map<number, number>>(initial);
-  const [groupCount, setGroupCount] = useState(() =>
-    Math.min(MAX_GROUPS, Math.max(1, ...players.map((p) => p.group), Math.ceil(players.length / 20)))
-  );
+  const [groupCount, setGroupCount] = useState(() => defaultGroupCount(players));
+  const [groupSize, setGroupSize] = useState(DEFAULT_GROUP_SIZE);
   const [selected, setSelected] = useState<number | null>(null);
   const [dirty, setDirty] = useState(false);
   const [status, setStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
@@ -87,7 +100,7 @@ export function GroupBoard({
 
   const groupOf = (id: number) => {
     const g = assignment.get(id) ?? 0;
-    return g > groupCount ? 0 : g;
+    return g > groupCount && g !== BENCH ? 0 : g;
   };
 
   const sortPlayers = (list: BoardPlayer[]) =>
@@ -98,10 +111,11 @@ export function GroupBoard({
         a.name.localeCompare(b.name)
     );
 
-  const columns = [0, ...Array.from({ length: groupCount }, (_, i) => i + 1)];
+  const columns = [0, ...Array.from({ length: groupCount }, (_, i) => i + 1), BENCH];
   const members = (group: number) => sortPlayers(players.filter((p) => groupOf(p.signupID) === group));
   const effective = new Map(players.map((p) => [p.signupID, groupOf(p.signupID)]));
-  const warnings = checkRules(players, effective, rules);
+  const warnings = [...checkRules(players, effective, rules), ...checkOfficers(players, effective, officers)];
+  const isOfficer = officerMatcher(officers);
 
   function update(next: Map<number, number>) {
     setAssignment(next);
@@ -118,7 +132,7 @@ export function GroupBoard({
   }
 
   function suggest() {
-    const { assignment: suggested } = suggestGroups(players, groupCount, rules);
+    const { assignment: suggested } = suggestGroups(players, groupCount, rules, officers, groupSize);
     update(suggested);
   }
 
@@ -184,8 +198,19 @@ export function GroupBoard({
             className="w-16 rounded border border-zinc-300 bg-transparent px-2 py-1 dark:border-zinc-700"
           />
         </label>
+        <label className="flex items-center gap-2 text-sm">
+          Players per group
+          <input
+            type="number"
+            min={1}
+            max={40}
+            value={groupSize}
+            onChange={(e) => setGroupSize(Math.min(40, Math.max(1, Number(e.target.value) || 1)))}
+            className="w-16 rounded border border-zinc-300 bg-transparent px-2 py-1 dark:border-zinc-700"
+          />
+        </label>
         <span className="text-sm text-zinc-500">
-          {players.length} signed up · about {Math.ceil(players.length / groupCount)} per group
+          {players.length} signed up · room for {groupCount * groupSize}
         </span>
         <div className="ml-auto flex flex-wrap gap-2">
           <button type="button" className={button} disabled={isPending} onClick={suggest}>
@@ -219,6 +244,8 @@ export function GroupBoard({
 
       <p className="text-sm text-zinc-500">
         Drag players between groups, or click a player and then click the group to move them to.
+        &ldquo;Suggest groups&rdquo; puts sign-ups that don&rsquo;t fit on the bench, latest first.
+        {officers.length > 0 && " A star marks an officer."}
         {softreserve && " A red dot means no soft reserve yet."}
         {dirty && <span className="ml-2 font-medium text-amber-600">Unsaved changes.</span>}
       </p>
@@ -257,7 +284,9 @@ export function GroupBoard({
               }`}
             >
               <div className="mb-2 flex items-baseline justify-between px-1">
-                <span className="font-medium">{group === 0 ? "Unassigned" : `Group ${group}`}</span>
+                <span className="font-medium">
+                  {group === 0 ? "Unassigned" : group === BENCH ? "Bench" : `Group ${group}`}
+                </span>
                 <span className="text-xs text-zinc-500">
                   {list.length} · {POSITIONS.map((p) => `${POSITION_LETTER[p]}${counts[p]}`).join(" ")}
                 </span>
@@ -293,6 +322,11 @@ export function GroupBoard({
                       {/* eslint-disable-next-line @next/next/no-img-element -- Discord CDN */}
                       {roleIcon && <img src={roleIcon} alt="" className="h-4 w-4" />}
                       <span className="truncate">{p.name}</span>
+                      {isOfficer(p.name) && (
+                        <span className="shrink-0 text-xs" title="Officer" aria-label="Officer">
+                          ★
+                        </span>
+                      )}
                       {softreserve && p.reserves === 0 && (
                         <span
                           className="h-2 w-2 shrink-0 rounded-full bg-red-600 ring-1 ring-white/70"
@@ -304,7 +338,7 @@ export function GroupBoard({
                   );
                 })}
               </ul>
-              {group > 0 && list.length > 0 && (
+              {group > 0 && group !== BENCH && list.length > 0 && (
                 <div className="mt-2 flex flex-col gap-2" onClick={(e) => e.stopPropagation()}>
                   {!exp ? (
                     <button type="button" className="text-left text-xs text-amber-600 hover:underline" disabled={isPending} onClick={() => loadExport(group)}>

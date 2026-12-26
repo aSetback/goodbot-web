@@ -5,6 +5,10 @@ export type Position = "tank" | "healer" | "melee" | "ranged";
 export const POSITIONS: Position[] = ["tank", "healer", "melee", "ranged"];
 export const POSITION_LETTER: Record<Position, string> = { tank: "T", healer: "H", melee: "M", ranged: "R" };
 
+// The bench is saved as this group number. Same as BENCH in the bot's
+// functions/raidGroups.js.
+export const BENCH = 100;
+
 export type GroupPlayer = {
   signupID: number;
   name: string;
@@ -24,6 +28,12 @@ export function positionOf(role: string | null, klass: string | null): Position 
 }
 
 const key = (name: string) => name.trim().toLowerCase();
+
+// Tells whether a character name is on the guild's Officers list.
+export function officerMatcher(officers: string[]): (name: string) => boolean {
+  const names = new Set(officers.map(key));
+  return (name) => names.has(key(name));
+}
 
 // Rules name characters; a rule applies to whichever sign-ups have that name.
 function indexByName(players: GroupPlayer[]): Map<string, GroupPlayer[]> {
@@ -78,22 +88,61 @@ function togetherClusters(players: GroupPlayer[], rules: GroupRule[]): GroupPlay
   return [...clusters.values()];
 }
 
+// Who sits out when there are too many sign-ups: the latest to sign up, taking
+// damage dealers before tanks and healers, and officers or players with a
+// "together" partner only when no one else is left.
+function pickBench(
+  players: GroupPlayer[],
+  extra: number,
+  rules: GroupRule[],
+  isOfficer: (name: string) => boolean
+): Set<number> {
+  if (extra <= 0) return new Set();
+  const paired = new Set(
+    togetherClusters(players, rules)
+      .filter((cluster) => cluster.length > 1)
+      .flatMap((cluster) => cluster.map((p) => p.signupID))
+  );
+  const keep = (p: GroupPlayer) => {
+    if (isOfficer(p.name)) return 3;
+    if (paired.has(p.signupID)) return 2;
+    return ["tank", "healer"].includes(positionOf(p.role, p.class)) ? 1 : 0;
+  };
+  const order = players.slice().sort((a, b) => keep(a) - keep(b) || b.signupID - a.signupID);
+  return new Set(order.slice(0, extra).map((p) => p.signupID));
+}
+
 export type Suggestion = { assignment: Map<number, number>; warnings: string[] };
 
-// Greedy: place the hardest pieces first (clusters with tanks, then healers,
-// then bigger clusters), each into the group where it costs least. Cost keeps
+// Greedy: place the hardest pieces first (players bound by a rule, then tanks,
+// then healers, then bigger clusters), each into the group where it costs least. Cost keeps
 // "apart" pairs separate above all, then group sizes even, then each
 // position (T/H/M/R) and each class spread evenly across groups.
-export function suggestGroups(players: GroupPlayer[], groupCount: number, rules: GroupRule[]): Suggestion {
+// Before that, every group is seeded with one officer (and whoever must go
+// with them), so each group has one whenever enough officers signed up.
+// Sign-ups that don't fit in groupCount groups of groupSize go to the bench.
+export function suggestGroups(
+  players: GroupPlayer[],
+  groupCount: number,
+  rules: GroupRule[],
+  officers: string[] = [],
+  groupSize = Infinity
+): Suggestion {
   const count = Math.max(1, Math.floor(groupCount));
-  const capacity = Math.ceil(players.length / count);
-  const apart = apartPairs(players, rules);
-  const clusters = togetherClusters(players, rules);
+  const isOfficer = officerMatcher(officers);
+  const benched = pickBench(players, players.length - count * groupSize, rules, isOfficer);
+  const active = players.filter((p) => !benched.has(p.signupID));
+  const capacity = Math.ceil(active.length / count);
+  const apart = apartPairs(active, rules);
+  const clusters = togetherClusters(active, rules);
 
   const rank = (cluster: GroupPlayer[]) =>
     Math.min(...cluster.map((p) => POSITIONS.indexOf(positionOf(p.role, p.class))));
+  // Players bound by a rule go first, while every group still has room.
+  const bound = (cluster: GroupPlayer[]) => cluster.length > 1 || apart.has(cluster[0].signupID);
   clusters.sort(
     (a, b) =>
+      Number(bound(b)) - Number(bound(a)) ||
       rank(a) - rank(b) ||
       b.length - a.length ||
       (a[0].class ?? "").localeCompare(b[0].class ?? "") ||
@@ -101,9 +150,16 @@ export function suggestGroups(players: GroupPlayer[], groupCount: number, rules:
   );
 
   const groups: GroupPlayer[][] = Array.from({ length: count }, () => []);
-  const assignment = new Map<number, number>();
+  const assignment = new Map<number, number>([...benched].map((id) => [id, BENCH]));
+
+  const seeds = clusters.filter((cluster) => cluster.some((p) => isOfficer(p.name))).slice(0, count);
+  seeds.forEach((cluster, index) => {
+    groups[index].push(...cluster);
+    for (const p of cluster) assignment.set(p.signupID, index + 1);
+  });
 
   for (const cluster of clusters) {
+    if (seeds.includes(cluster)) continue;
     let best = 0;
     let bestCost = Infinity;
     groups.forEach((group, index) => {
@@ -128,8 +184,13 @@ export function suggestGroups(players: GroupPlayer[], groupCount: number, rules:
     for (const p of cluster) assignment.set(p.signupID, best + 1);
   }
 
-  return { assignment, warnings: checkRules(players, assignment, rules) };
+  return {
+    assignment,
+    warnings: [...checkRules(players, assignment, rules), ...checkOfficers(players, assignment, officers)],
+  };
 }
+
+const groupLabel = (group: number) => (group === BENCH ? "bench" : `group ${group}`);
 
 // Which rules the given split breaks (only rules whose players both signed up).
 export function checkRules(players: GroupPlayer[], assignment: Map<number, number>, rules: GroupRule[]): string[] {
@@ -146,14 +207,30 @@ export function checkRules(players: GroupPlayer[], assignment: Map<number, numbe
         const gb = assignment.get(b.signupID) ?? 0;
         if (!ga || !gb) continue;
         if (rule.kind === "together" && ga !== gb) {
-          warnings.push(`${a.name} and ${b.name} should be together (groups ${ga} and ${gb}).`);
-        } else if (rule.kind === "apart" && ga === gb) {
+          warnings.push(`${a.name} and ${b.name} should be together (${groupLabel(ga)} and ${groupLabel(gb)}).`);
+        } else if (rule.kind === "apart" && ga === gb && ga !== BENCH) {
           warnings.push(`${a.name} and ${b.name} should be apart (both in group ${ga}).`);
         }
       }
     }
   }
   return [...new Set(warnings)];
+}
+
+// Groups that have players but no officer. Silent while the list is empty.
+export function checkOfficers(players: GroupPlayer[], assignment: Map<number, number>, officers: string[]): string[] {
+  if (!officers.length) return [];
+  const isOfficer = officerMatcher(officers);
+  const hasOfficer = new Map<number, boolean>();
+  for (const p of players) {
+    const group = assignment.get(p.signupID) ?? 0;
+    if (group && group !== BENCH) hasOfficer.set(group, hasOfficer.get(group) || isOfficer(p.name));
+  }
+  return [...hasOfficer]
+    .filter(([, has]) => !has)
+    .map(([group]) => group)
+    .sort((a, b) => a - b)
+    .map((group) => `Group ${group} has no officer.`);
 }
 
 // WoW invite macros for a list of character names. A macro is capped at 255

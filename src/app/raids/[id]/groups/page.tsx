@@ -8,6 +8,7 @@ import { Breadcrumbs } from "../../Breadcrumbs";
 import { RaidTabs } from "../../RaidTabs";
 import { GroupBoard, type BoardPlayer } from "./GroupBoard";
 import { GroupRules } from "./GroupRules";
+import { OfficerList } from "./OfficerList";
 
 export default async function RaidGroupsPage({ params }: { params: Promise<{ id: string }> }) {
   const raid = await getAccessibleRaid((await params).id);
@@ -41,12 +42,15 @@ export default async function RaidGroupsPage({ params }: { params: Promise<{ id:
     group: savedGroups.get(Number(signup.id)) ?? 0,
   }));
 
-  const ruleRows = rules.map((rule) => ({
-    id: Number(rule.id),
-    kind: rule.kind,
-    playerA: rule.playerA,
-    playerB: rule.playerB,
-  }));
+  const ruleRows = rules.flatMap((rule) =>
+    rule.kind === "officer"
+      ? []
+      : [{ id: Number(rule.id), kind: rule.kind, playerA: rule.playerA, playerB: rule.playerB }]
+  );
+  const officers = rules
+    .filter((rule) => rule.kind === "officer")
+    .map((rule) => ({ id: Number(rule.id), name: rule.playerA }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-6 py-12">
@@ -70,11 +74,14 @@ export default async function RaidGroupsPage({ params }: { params: Promise<{ id:
           raidID={raid.id}
           players={players}
           rules={ruleRows}
+          officers={officers.map((o) => o.name)}
           emojis={emojis}
           canPost={hasRaidChannel(raid)}
           softreserve={Boolean(raid.softreserve)}
         />
       )}
+
+      <OfficerList raidID={raid.id} officers={officers} playerNames={players.map((p) => p.name)} />
 
       <GroupRules raidID={raid.id} rules={ruleRows} playerNames={players.map((p) => p.name)} />
     </div>

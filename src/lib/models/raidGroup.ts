@@ -2,7 +2,8 @@ import { DataTypes, Model, type InferAttributes, type InferCreationAttributes, t
 import { sequelize } from "@/lib/db";
 
 // Mirrors the GoodBot bot's models/raidGroup.js -- same table, same columns.
-// The bot's sync() creates the table.
+// The bot's sync() creates the table. groupNumber 100 is the bench (BENCH in
+// lib/groupSuggest.ts).
 export class RaidGroup extends Model<InferAttributes<RaidGroup>, InferCreationAttributes<RaidGroup>> {
   declare id: CreationOptional<number>;
   declare raidID: string;

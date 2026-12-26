@@ -8,7 +8,7 @@ import { Raid, Signup, Character, RaidGroup, RaidGroupRule, RaidReserve, Reserve
 import { postRaidGroups } from "@/lib/botInternalApi";
 import { hasRaidChannel } from "@/lib/noChannel";
 import { requireRaidAccess } from "@/lib/requireRaidAccess";
-import { inviteMacros } from "@/lib/groupSuggest";
+import { BENCH, inviteMacros } from "@/lib/groupSuggest";
 
 async function loadRaid(raidID: number) {
   const raid = await Raid.findByPk(raidID);
@@ -55,7 +55,7 @@ async function storeRaidGroups(raidID: number, assignments: GroupAssignment[]) {
   const { raid } = await loadRaid(raidID);
   const valid = await raidSignupIDs(raid.id, assignments.map((a) => Number(a.signupID)));
   const rows = assignments
-    .filter((a) => valid.has(Number(a.signupID)) && Number.isInteger(a.group) && a.group >= 1 && a.group <= 20)
+    .filter((a) => valid.has(Number(a.signupID)) && Number.isInteger(a.group) && ((a.group >= 1 && a.group <= 20) || a.group === BENCH))
     .map((a) => ({ raidID: String(raid.id), signupID: Number(a.signupID), groupNumber: a.group }));
 
   await sequelize.transaction(async (transaction) => {
@@ -89,6 +89,29 @@ async function storeGroupRule(raidID: number, kind: string, playerA: string, pla
   if (a.toLowerCase() === b.toLowerCase()) throw new Error("Pick two different players.");
   await RaidGroupRule.create({ guildID: String(raid.guildID), kind, playerA: a, playerB: b, memberID: discordId });
   revalidatePath(`/raids/${raidID}/groups`);
+}
+
+// Officers are stored as "officer" rows of the rules table; remove one with
+// deleteGroupRule.
+export async function addOfficer(raidID: number, name: string): Promise<ActionResult> {
+  return attempt(async () => {
+    const { raid, discordId } = await loadRaid(raidID);
+    const officer = name.trim();
+    if (!officer) throw new Error("Enter a character name.");
+    if (officer.length > 255) throw new Error("That name is too long.");
+    const existing = await RaidGroupRule.findAll({ where: { guildID: raid.guildID, kind: "officer" } });
+    if (existing.some((row) => row.playerA.toLowerCase() === officer.toLowerCase())) {
+      throw new Error(`${officer} is already on the list.`);
+    }
+    await RaidGroupRule.create({
+      guildID: String(raid.guildID),
+      kind: "officer",
+      playerA: officer,
+      playerB: "",
+      memberID: discordId,
+    });
+    revalidatePath(`/raids/${raidID}/groups`);
+  });
 }
 
 export async function deleteGroupRule(raidID: number, ruleID: number): Promise<ActionResult> {
