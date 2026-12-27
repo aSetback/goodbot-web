@@ -6,9 +6,11 @@ import {
   BENCH,
   POSITIONS,
   POSITION_LETTER,
+  checkDispels,
   checkKeys,
   checkOfficers,
   checkRules,
+  dispelGaps,
   nameMatcher,
   positionOf,
   suggestGroups,
@@ -79,6 +81,7 @@ export function GroupBoard({
   rules,
   officers,
   keyHolders,
+  needDispels,
   emojis,
   canPost,
   softreserve,
@@ -88,6 +91,7 @@ export function GroupBoard({
   rules: GroupRule[];
   officers: string[];
   keyHolders: string[]; // empty when the raid needs no key
+  needDispels: boolean;
   emojis: Record<string, ClassRoleEmoji>;
   canPost: boolean;
   softreserve: boolean;
@@ -204,6 +208,7 @@ export function GroupBoard({
     ...checkRules(players, effective, rules),
     ...checkOfficers(players, effective, officers),
     ...checkKeys(players, effective, keyHolders),
+    ...(needDispels ? checkDispels(players, effective) : []),
   ];
   const isOfficer = nameMatcher(officers);
   const hasKey = nameMatcher(keyHolders);
@@ -236,7 +241,7 @@ export function GroupBoard({
   }
 
   function suggest() {
-    const { assignment: suggested } = suggestGroups(players, groupCount, rules, officers, groupSize, keyHolders);
+    const { assignment: suggested } = suggestGroups(players, groupCount, rules, officers, groupSize, keyHolders, needDispels);
     update(suggested);
   }
 
@@ -361,6 +366,7 @@ export function GroupBoard({
           const counts = Object.fromEntries(POSITIONS.map((p) => [p, 0])) as Record<string, number>;
           list.forEach((p) => counts[positionOf(p.role, p.class)]++);
           const exp = exports[group];
+          const noDispel = needDispels && group > 0 && group !== BENCH && list.length > 0 ? dispelGaps(list).missing : [];
           return (
             <div
               key={group}
@@ -383,6 +389,11 @@ export function GroupBoard({
                   {list.length} · {POSITIONS.map((p) => `${POSITION_LETTER[p]}${counts[p]}`).join(" ")}
                 </span>
               </div>
+              {noDispel.length > 0 && (
+                <p className="mb-2 px-1 text-xs font-medium text-red-600 dark:text-red-400">
+                  Can&rsquo;t dispel: {noDispel.join(", ")}
+                </p>
+              )}
               <ul className="flex min-h-10 flex-col gap-px">
                 {list.map((p) => {
                   const ck = classKey(p.class);

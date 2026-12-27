@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Signup, Character, RaidGroup, RaidGroupRule, RaidReserve } from "@/lib/models";
+import { Signup, Character, RaidGroup, RaidGroupRule, RaidReserve, Settings } from "@/lib/models";
 import { getAccessibleRaid } from "@/lib/requireRaidAccess";
 import { getClassRoleEmojis } from "@/lib/botInternalApi";
 import { formatRaidDate } from "@/lib/formatRaidDate";
@@ -16,7 +16,7 @@ export default async function RaidGroupsPage({ params }: { params: Promise<{ id:
     notFound();
   }
 
-  const [signups, saved, rules, reserves, emojis] = await Promise.all([
+  const [signups, saved, rules, reserves, emojis, settings] = await Promise.all([
     Signup.findAll({
       where: { raidID: raid.id, signup: "yes" },
       include: [{ model: Character, as: "character" }],
@@ -26,6 +26,7 @@ export default async function RaidGroupsPage({ params }: { params: Promise<{ id:
     RaidGroupRule.findAll({ where: { guildID: raid.guildID }, order: [["id", "ASC"]] }),
     RaidReserve.findAll({ where: { raidID: raid.id }, attributes: ["signupID"] }),
     getClassRoleEmojis(),
+    Settings.findOne({ where: { guildID: String(raid.guildID) } }),
   ]);
 
   const savedGroups = new Map(saved.map((row) => [Number(row.signupID), Number(row.groupNumber)]));
@@ -52,6 +53,9 @@ export default async function RaidGroupsPage({ params }: { params: Promise<{ id:
   const keyHolders = keyRaid
     ? rules.filter((rule) => rule.kind === "key" && rule.playerB === BARROW_DEEPS).map((rule) => rule.playerA)
     : [];
+  // Which class dispels what changed in Wrath and again in Cataclysm, so the
+  // dispel checks would be wrong there.
+  const needDispels = !["wotlk", "cata"].includes((settings?.expansion ?? "").toLowerCase());
   const setupLink = "text-amber-600 hover:underline";
 
   return (
@@ -93,6 +97,7 @@ export default async function RaidGroupsPage({ params }: { params: Promise<{ id:
           rules={groupings}
           officers={officers}
           keyHolders={keyHolders}
+          needDispels={needDispels}
           emojis={emojis}
           canPost={hasRaidChannel(raid)}
           softreserve={Boolean(raid.softreserve)}

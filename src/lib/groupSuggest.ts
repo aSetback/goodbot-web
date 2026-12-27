@@ -27,6 +27,42 @@ export function positionOf(role: string | null, klass: string | null): Position 
   return (klass ?? "").toLowerCase() === "hunter" ? "ranged" : "melee";
 }
 
+export type Dispel = "magic" | "curse" | "poison" | "disease";
+export const DISPELS: Dispel[] = ["magic", "curse", "poison", "disease"];
+
+// What each class can remove from a raid member (Classic, TBC and WoW Forever
+// spells).
+const CLASS_DISPELS: Record<string, Dispel[]> = {
+  druid: ["curse", "poison"],
+  mage: ["curse"],
+  paladin: ["magic", "poison", "disease"],
+  priest: ["magic", "disease"],
+  shaman: ["poison", "disease"],
+};
+
+const isBearTank = (player: Pick<GroupPlayer, "class" | "role">) =>
+  (player.class ?? "").trim().toLowerCase() === "druid" && positionOf(player.role, player.class) === "tank";
+
+// Druid tanks are left out, see lastResortDispelsOf.
+export function dispelsOf(player: Pick<GroupPlayer, "class" | "role">): Dispel[] {
+  return isBearTank(player) ? [] : CLASS_DISPELS[(player.class ?? "").trim().toLowerCase()] ?? [];
+}
+
+// Dispels that only count when the group has nothing better: druid tanks have
+// to leave bear form, and a warlock has to have a Felhunter out.
+export function lastResortDispelsOf(player: Pick<GroupPlayer, "class" | "role">): Dispel[] {
+  if (isBearTank(player)) return CLASS_DISPELS.druid;
+  return (player.class ?? "").trim().toLowerCase() === "warlock" ? ["magic"] : [];
+}
+
+// What a group can't dispel at all, and what it can only as a last resort.
+export function dispelGaps(group: Pick<GroupPlayer, "class" | "role">[]): { missing: Dispel[]; lastResort: Dispel[] } {
+  const covered = new Set(group.flatMap(dispelsOf));
+  const backup = new Set(group.flatMap(lastResortDispelsOf));
+  const open = DISPELS.filter((d) => !covered.has(d));
+  return { missing: open.filter((d) => !backup.has(d)), lastResort: open.filter((d) => backup.has(d)) };
+}
+
 const key = (name: string) => name.trim().toLowerCase();
 
 // Tells whether a character name is on one of the guild's lists (officers,
@@ -93,20 +129,24 @@ function togetherClusters(players: GroupPlayer[], rules: GroupRule[]): GroupPlay
 // damage dealers before tanks and healers, and officers, players with a
 // "together" partner or needed key holders only when no one else is left.
 // Only one key per group is needed, so further key holders get no priority.
+// If that leaves fewer dispellers of some kind than groups, the earliest ones
+// on the bench trade places with players who aren't needed for anything. Druid
+// tanks and warlocks come in that way only if there still aren't enough.
 function pickBench(
   players: GroupPlayer[],
   extra: number,
   rules: GroupRule[],
   isOfficer: (name: string) => boolean,
   hasKey: (name: string) => boolean,
-  keysNeeded: number
+  groupCount: number,
+  needDispels: boolean
 ): Set<number> {
   if (extra <= 0) return new Set();
   const neededKeys = new Set(
     players
       .filter((p) => hasKey(p.name))
       .sort((a, b) => Number(isOfficer(b.name)) - Number(isOfficer(a.name)) || a.signupID - b.signupID)
-      .slice(0, keysNeeded)
+      .slice(0, groupCount)
       .map((p) => p.signupID)
   );
   const paired = new Set(
@@ -120,7 +160,29 @@ function pickBench(
     return ["tank", "healer"].includes(positionOf(p.role, p.class)) ? 1 : 0;
   };
   const order = players.slice().sort((a, b) => keep(a) - keep(b) || b.signupID - a.signupID);
-  return new Set(order.slice(0, extra).map((p) => p.signupID));
+  const bench = order.slice(0, extra);
+  const active = order.slice(extra);
+  if (needDispels) {
+    const allDispels = (p: GroupPlayer) => [...dispelsOf(p), ...lastResortDispelsOf(p)];
+    for (const dispels of [dispelsOf, allDispels]) {
+      const have = (d: Dispel) => active.filter((p) => dispels(p).includes(d)).length;
+      for (const dispel of DISPELS) {
+        while (have(dispel) < groupCount) {
+          const incoming = bench
+            .filter((p) => dispels(p).includes(dispel))
+            .sort((a, b) => a.signupID - b.signupID)[0];
+          // `active` is ordered from the first to bench to the last. Tanks,
+          // healers, officers and the like stay.
+          const outgoing = active.find((p) => keep(p) === 0 && dispels(p).every((d) => have(d) > groupCount));
+          if (!incoming || !outgoing) break;
+          bench.splice(bench.indexOf(incoming), 1, outgoing);
+          active.splice(active.indexOf(outgoing), 1);
+          active.push(incoming);
+        }
+      }
+    }
+  }
+  return new Set(bench.map((p) => p.signupID));
 }
 
 // Picks a different cluster for each group in `open`, for as many groups as
@@ -147,6 +209,62 @@ function matchClusters(
   return new Map([...groupOfCluster].map(([i, group]) => [group, clusters[i]]));
 }
 
+// Swaps clusters between groups while some group can't dispel something (or
+// only as a last resort) and a swap lowers the cost. Officers, keys and "apart" rules weigh more than
+// dispels, which weigh more than an even spread of roles and classes.
+function coverDispels(
+  groups: GroupPlayer[][][],
+  capacity: number,
+  apart: Map<number, Set<number>>,
+  needs: ((name: string) => boolean)[]
+) {
+  const size = (group: GroupPlayer[][]) => group.reduce((sum, cluster) => sum + cluster.length, 0);
+  const missing = (group: GroupPlayer[][]) => {
+    if (!group.length) return 0;
+    const gaps = dispelGaps(group.flat());
+    return gaps.missing.length * 1000 + gaps.lastResort.length * 200;
+  };
+  const cost = (group: GroupPlayer[][]) => {
+    const members = group.flat();
+    let total = missing(group);
+    for (const has of needs) if (!members.some((p) => has(p.name))) total += 10000;
+    for (let i = 0; i < members.length; i++) {
+      for (let j = i + 1; j < members.length; j++) {
+        const [a, b] = [members[i], members[j]];
+        if (apart.get(a.signupID)?.has(b.signupID)) total += 100000;
+        if (positionOf(a.role, a.class) === positionOf(b.role, b.class)) total += 10;
+        if ((a.class ?? "") === (b.class ?? "")) total += 4;
+      }
+    }
+    return total;
+  };
+
+  for (let round = 0; round < 50 && groups.some((group) => missing(group) > 0); round++) {
+    const costs = groups.map(cost);
+    let best: { gain: number; g: number; h: number; newG: GroupPlayer[][]; newH: GroupPlayer[][] } | null = null;
+    for (let g = 0; g < groups.length; g++) {
+      for (let h = g + 1; h < groups.length; h++) {
+        // Only swaps that involve a group in need can help.
+        if (!missing(groups[g]) && !missing(groups[h])) continue;
+        const limitG = Math.max(capacity, size(groups[g]));
+        const limitH = Math.max(capacity, size(groups[h]));
+        for (const a of groups[g]) {
+          for (const b of groups[h]) {
+            const newG = [...groups[g].filter((c) => c !== a), b];
+            const newH = [...groups[h].filter((c) => c !== b), a];
+            if (a.length !== b.length && (size(newG) > limitG || size(newH) > limitH)) continue;
+            const gain = costs[g] + costs[h] - cost(newG) - cost(newH);
+            if (gain > (best?.gain ?? 0)) best = { gain, g, h, newG, newH };
+          }
+        }
+      }
+    }
+    if (!best) return;
+    groups[best.g] = best.newG;
+    groups[best.h] = best.newH;
+  }
+}
+
 export type Suggestion = { assignment: Map<number, number>; warnings: string[] };
 
 // Greedy: place the hardest pieces first (players bound by a rule, then tanks,
@@ -155,6 +273,7 @@ export type Suggestion = { assignment: Map<number, number>; warnings: string[] }
 // position (T/H/M/R) and each class spread evenly across groups.
 // Before that, every group is seeded with one officer and one key holder (and
 // whoever must go with them), so each group has both whenever enough signed up.
+// Last, players are swapped until each group can dispel everything, if possible.
 // Sign-ups that don't fit in groupCount groups of groupSize go to the bench.
 export function suggestGroups(
   players: GroupPlayer[],
@@ -162,12 +281,13 @@ export function suggestGroups(
   rules: GroupRule[],
   officers: string[] = [],
   groupSize = Infinity,
-  keyHolders: string[] = []
+  keyHolders: string[] = [],
+  needDispels = true
 ): Suggestion {
   const count = Math.max(1, Math.floor(groupCount));
   const isOfficer = nameMatcher(officers);
   const hasKey = nameMatcher(keyHolders);
-  const benched = pickBench(players, players.length - count * groupSize, rules, isOfficer, hasKey, count);
+  const benched = pickBench(players, players.length - count * groupSize, rules, isOfficer, hasKey, count, needDispels);
   const active = players.filter((p) => !benched.has(p.signupID));
   const capacity = Math.ceil(active.length / count);
   const apart = apartPairs(active, rules);
@@ -242,12 +362,21 @@ export function suggestGroups(
     for (const p of cluster) assignment.set(p.signupID, best + 1);
   }
 
+  if (needDispels) {
+    const byGroup = groups.map((_, index) => clusters.filter((c) => assignment.get(c[0].signupID) === index + 1));
+    coverDispels(byGroup, capacity, apart, [isOfficer, hasKey]);
+    byGroup.forEach((group, index) => {
+      for (const p of group.flat()) assignment.set(p.signupID, index + 1);
+    });
+  }
+
   return {
     assignment,
     warnings: [
       ...checkRules(players, assignment, rules),
       ...checkOfficers(players, assignment, officers),
       ...checkKeys(players, assignment, keyHolders),
+      ...(needDispels ? checkDispels(players, assignment) : []),
     ],
   };
 }
@@ -303,6 +432,35 @@ export function checkOfficers(players: GroupPlayer[], assignment: Map<number, nu
 export function checkKeys(players: GroupPlayer[], assignment: Map<number, number>, keyHolders: string[]): string[] {
   if (!keyHolders.length) return [];
   return groupsWithout(players, assignment, keyHolders).map((group) => `Group ${group} has no key.`);
+}
+
+const LAST_RESORT: Record<string, string> = { druid: "a druid tank", warlock: "a felhunter" };
+
+const DISPELLERS: Record<Dispel, string> = {
+  magic: "a priest or paladin",
+  curse: "a mage or druid",
+  poison: "a druid, paladin or shaman",
+  disease: "a priest, paladin or shaman",
+};
+
+export function checkDispels(players: GroupPlayer[], assignment: Map<number, number>): string[] {
+  const groups = new Map<number, GroupPlayer[]>();
+  for (const p of players) {
+    const group = assignment.get(p.signupID) ?? 0;
+    if (group && group !== BENCH) groups.set(group, [...(groups.get(group) ?? []), p]);
+  }
+  return [...groups]
+    .sort(([a], [b]) => a - b)
+    .flatMap(([group, members]) => {
+      const { missing, lastResort } = dispelGaps(members);
+      return [
+        ...missing.map((d) => `Group ${group} can't dispel ${d} (needs ${DISPELLERS[d]}).`),
+        ...lastResort.map((d) => {
+          const by = members.find((p) => lastResortDispelsOf(p).includes(d));
+          return `Group ${group} only has ${LAST_RESORT[(by?.class ?? "").trim().toLowerCase()]} to dispel ${d}.`;
+        }),
+      ];
+    });
 }
 
 // WoW invite macros for a list of character names. A macro is capped at 255

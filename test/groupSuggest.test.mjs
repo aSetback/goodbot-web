@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BENCH, checkKeys, suggestGroups } from "../src/lib/groupSuggest.ts";
+import { BENCH, DISPELS, checkDispels, checkKeys, dispelGaps, dispelsOf, lastResortDispelsOf, suggestGroups } from "../src/lib/groupSuggest.ts";
 
 const ROLES = ["tank", "healer", "healer", "dps", "dps", "caster", "caster", "dps"];
 const CLASSES = ["warrior", "priest", "druid", "rogue", "hunter", "mage", "warlock", "shaman"];
@@ -79,4 +79,102 @@ test("random raids: keys and officers cover as many groups as they can", () => {
     const groupSizes = Object.values(sizes(assignment));
     assert.ok(Math.max(...groupSizes) - Math.min(...groupSizes) <= count, "even sizes");
   }
+});
+
+const make = (...list) =>
+  list.map(([klass, role], i) => ({ signupID: i + 1, name: `P${i + 1}`, class: klass, role }));
+
+test("classes dispel what they can; bear tanks and felhunters are a last resort", () => {
+  const can = (klass, role = "healer") => dispelsOf({ class: klass, role });
+  assert.deepEqual(can("Mage", "caster"), ["curse"]);
+  assert.deepEqual(can("paladin", "tank"), ["magic", "poison", "disease"]);
+  assert.deepEqual(can("druid"), ["curse", "poison"]);
+  assert.deepEqual(can("druid", "tank"), []);
+  assert.deepEqual(can("warlock", "caster"), []);
+  assert.deepEqual(lastResortDispelsOf({ class: "druid", role: "tank" }), ["curse", "poison"]);
+  assert.deepEqual(lastResortDispelsOf({ class: "druid", role: "healer" }), []);
+  assert.deepEqual(lastResortDispelsOf({ class: "warlock", role: "caster" }), ["magic"]);
+  assert.deepEqual(
+    checkDispels(make(["druid", "tank"], ["warlock", "caster"]), new Map([[1, 1], [2, 1]])),
+    [
+      "Group 1 can't dispel disease (needs a priest, paladin or shaman).",
+      "Group 1 only has a felhunter to dispel magic.",
+      "Group 1 only has a druid tank to dispel curse.",
+      "Group 1 only has a druid tank to dispel poison.",
+    ]
+  );
+  assert.deepEqual(can(null, null), []);
+});
+
+// The four real Barrow Deeps groups of 2026-12-26: group 3 had no decurser.
+const BARROW = [
+  ["druid healer", "hunter dps", "mage caster", "paladin tank", "priest caster", "rogue dps", "shaman healer", "shaman dps", "warrior dps"],
+  ["druid caster", "mage caster", "paladin tank", "paladin dps", "priest healer", "rogue dps", "shaman dps", "shaman healer", "warlock caster", "warrior tank"],
+  ["hunter dps", "paladin healer", "paladin dps", "priest healer", "priest caster", "rogue dps", "shaman dps", "shaman healer", "warrior dps", "warrior tank"],
+  ["druid tank", "hunter dps", "mage caster", "paladin healer", "priest healer", "rogue dps", "shaman healer", "shaman dps", "warlock caster", "warrior tank"],
+];
+
+test("the group without a decurser is warned about, and suggested groups fix it", () => {
+  const players = make(...BARROW.flat().map((p) => p.split(" ")));
+  const actual = new Map();
+  let id = 0;
+  BARROW.forEach((group, g) => group.forEach(() => actual.set(++id, g + 1)));
+  assert.deepEqual(checkDispels(players, actual), ["Group 3 can't dispel curse (needs a mage or druid)."]);
+  const { assignment, warnings } = suggestGroups(players, 4, [], [], 10);
+  assert.deepEqual(warnings, []);
+  assert.deepEqual(Object.values(sizes(assignment)).sort(), [10, 10, 10, 9].sort());
+});
+
+test("a druid tank goes where there is no other decurser", () => {
+  const rest = [...Array(4).fill(["paladin", "healer"]), ...Array(10).fill(["rogue", "dps"])];
+  const { assignment, warnings } = suggestGroups(make(["druid", "tank"], ["mage", "caster"], ...rest), 2, [], [], 8);
+  assert.notEqual(assignment.get(1), assignment.get(2));
+  assert.deepEqual(warnings, [`Group ${assignment.get(1)} only has a druid tank to dispel curse.`]);
+  // With two mages it isn't relied on, wherever it is.
+  assert.deepEqual(
+    suggestGroups(make(["druid", "tank"], ["mage", "caster"], ["mage", "caster"], ...rest.slice(1)), 2, [], [], 8).warnings, []);
+});
+
+test("a benched decurser comes in when a group would have none", () => {
+  const players = make(
+    ...Array(4).fill(["paladin", "healer"]), ...Array(5).fill(["rogue", "dps"]),
+    ["mage", "caster"], ...Array(11).fill(["warrior", "dps"]), ["mage", "caster"]
+  );
+  const { assignment, warnings } = suggestGroups(players, 2, [], [], 10);
+  assert.notEqual(assignment.get(22), BENCH);
+  assert.equal(sizes(assignment)[BENCH], 2);
+  assert.deepEqual(warnings, []);
+});
+
+test("random raids: every dispel, officer and key covers as many groups as it can", () => {
+  const classes = ["warrior", "rogue", "hunter", "warlock", "mage", "druid", "priest", "paladin", "shaman"];
+  const roles = { warrior: ["tank", "dps"], druid: ["tank", "healer", "caster", "dps"], priest: ["healer", "caster"], paladin: ["tank", "healer", "dps"], shaman: ["healer", "dps", "caster"], mage: ["caster"], warlock: ["caster"], rogue: ["dps"], hunter: ["dps"] };
+  let seed = 11;
+  const random = (n) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+  let short = 0;
+  const RUNS = 300;
+  for (let i = 0; i < RUNS; i++) {
+    const count = 2 + random(4);
+    const players = make(
+      ...Array.from({ length: count * 10 }, () => {
+        const klass = classes[(random(90) / 10) | 0];
+        return [klass, roles[klass][(random(roles[klass].length * 10) / 10) | 0]];
+      })
+    );
+    const pick = (n) => [...new Set(Array.from({ length: n }, () => `P${1 + random(players.length)}`))];
+    const officers = pick(count);
+    const keys = pick(count);
+    const { assignment } = suggestGroups(players, count, [], officers, 10, keys);
+    assert.deepEqual(Object.values(sizes(assignment)), Array(count).fill(10));
+    assert.equal(covered(players, assignment, officers), Math.min(count, officers.length), "officers");
+    assert.equal(covered(players, assignment, keys), Math.min(count, keys.length), "keys");
+    const groups = Array.from({ length: count }, (_, g) => players.filter((p) => assignment.get(p.signupID) === g + 1));
+    const gaps = groups.map(dispelGaps);
+    const missing = gaps.flatMap((g) => g.missing).length;
+    const uncovered = missing + gaps.flatMap((g) => g.lastResort).length;
+    const lacking = (...sources) => DISPELS.reduce(
+      (sum, d) => sum + Math.max(0, count - players.filter((p) => sources.some((of) => of(p).includes(d))).length), 0);
+    if (missing > lacking(dispelsOf, lastResortDispelsOf) || uncovered > lacking(dispelsOf)) short++;
+  }
+  assert.equal(short, 0, `${short} of ${RUNS} raids left a fixable gap`);
 });
