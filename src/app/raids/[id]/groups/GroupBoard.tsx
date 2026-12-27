@@ -1,23 +1,24 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import type { ClassRoleEmoji } from "@/lib/botInternalApi";
 import {
   BENCH,
   POSITIONS,
   POSITION_LETTER,
+  checkKeys,
   checkOfficers,
   checkRules,
-  officerMatcher,
+  nameMatcher,
   positionOf,
   suggestGroups,
   type GroupRule,
 } from "@/lib/groupSuggest";
 import {
-  saveRaidGroups,
-  saveAndPostRaidGroups,
+  saveGroupChanges,
+  postSavedGroups,
   getGroupExport,
-  type ActionResult,
+  type GroupAssignment,
   type GroupExport,
 } from "./actions";
 
@@ -62,6 +63,7 @@ function emojiUrl(emoji: ClassRoleEmoji | undefined): string | null {
 
 const MAX_GROUPS = 8;
 const DEFAULT_GROUP_SIZE = 20;
+const MAX_UNDO = 50;
 
 // A few extra sign-ups go to the bench; more than that start another group.
 function defaultGroupCount(players: BoardPlayer[]): number {
@@ -76,24 +78,33 @@ export function GroupBoard({
   players,
   rules,
   officers,
+  keyHolders,
   emojis,
   canPost,
   softreserve,
 }: {
   raidID: number;
   players: BoardPlayer[];
-  rules: (GroupRule & { id: number })[];
+  rules: GroupRule[];
   officers: string[];
+  keyHolders: string[]; // empty when the raid needs no key
   emojis: Record<string, ClassRoleEmoji>;
   canPost: boolean;
   softreserve: boolean;
 }) {
-  const initial = useMemo(() => new Map(players.map((p) => [p.signupID, p.group])), [players]);
-  const [assignment, setAssignment] = useState<Map<number, number>>(initial);
+  const [assignment, setAssignment] = useState(() => new Map(players.map((p) => [p.signupID, p.group])));
   const [groupCount, setGroupCount] = useState(() => defaultGroupCount(players));
   const [groupSize, setGroupSize] = useState(DEFAULT_GROUP_SIZE);
   const [selected, setSelected] = useState<number | null>(null);
-  const [dirty, setDirty] = useState(false);
+  const [undoStack, setUndoStack] = useState<{ assignment: Map<number, number>; groupCount: number }[]>([]);
+  // What the server has, as far as this page knows.
+  const [saved, setSaved] = useState(assignment);
+  // Players in the save that is running now, if any.
+  const [sending, setSending] = useState<Set<number> | null>(null);
+  const isSaving = sending !== null;
+  // The changes that failed to save; they are retried on the next change or
+  // when asked, not in a loop.
+  const [failedKey, setFailedKey] = useState<string | null>(null);
   const [status, setStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [exports, setExports] = useState<Record<number, GroupExport>>({});
   const [isPending, startTransition] = useTransition();
@@ -102,6 +113,81 @@ export function GroupBoard({
     const g = assignment.get(id) ?? 0;
     return g > groupCount && g !== BENCH ? 0 : g;
   };
+
+  // Fresh data from the server (every save returns some): take over groups
+  // someone else changed, except for players with an unsaved move here or in the running save.
+  const [seenPlayers, setSeenPlayers] = useState(players);
+  if (players !== seenPlayers) {
+    setSeenPlayers(players);
+    const theirs = players.filter((p) => p.group !== (saved.get(p.signupID) ?? 0));
+    if (theirs.length) {
+      const nextSaved = new Map(saved);
+      const nextAssignment = new Map(assignment);
+      for (const p of theirs) {
+        const untouched = groupOf(p.signupID) === (saved.get(p.signupID) ?? 0) && !sending?.has(p.signupID);
+        if (untouched) nextAssignment.set(p.signupID, p.group);
+        nextSaved.set(p.signupID, p.group);
+      }
+      setSaved(nextSaved);
+      setAssignment(nextAssignment);
+      setGroupCount(Math.max(groupCount, ...theirs.filter((p) => p.group !== BENCH).map((p) => p.group)));
+    }
+  }
+
+  const changes: GroupAssignment[] = players
+    .map((p) => ({ signupID: p.signupID, group: groupOf(p.signupID) }))
+    .filter((c) => c.group !== (saved.get(c.signupID) ?? 0));
+  const changesKey = changes.map((c) => `${c.signupID}:${c.group}`).join(",");
+
+  // Auto-save: one save at a time. Changes made meanwhile are sent together
+  // by the next one.
+  const saveNow = useRef<() => void>(() => {});
+  useEffect(() => {
+    saveNow.current = async () => {
+      setSending(new Set(changes.map((c) => c.signupID)));
+      setFailedKey(null);
+      let error: string | undefined;
+      try {
+        error = (await saveGroupChanges(raidID, changes)).error;
+      } catch (err) {
+        error = err instanceof Error ? err.message : "Something went wrong.";
+      }
+      if (error) {
+        setFailedKey(changesKey);
+        setStatus({ kind: "error", text: `Not saved: ${error}` });
+      } else {
+        setSaved((prev) => {
+          const next = new Map(prev);
+          for (const c of changes) next.set(c.signupID, c.group);
+          return next;
+        });
+        setStatus((prev) => (prev?.kind === "error" ? null : prev));
+      }
+      setSending(null);
+    };
+  });
+  useEffect(() => {
+    if (changesKey && !isSaving && changesKey !== failedKey) saveNow.current();
+  }, [changesKey, isSaving, failedKey]);
+
+  // Changes made while a save was still running would be lost on leaving.
+  const unsent = useRef<GroupAssignment[]>([]);
+  useEffect(() => {
+    unsent.current = changes;
+  });
+  useEffect(
+    () => () => {
+      if (unsent.current.length) void saveGroupChanges(raidID, unsent.current);
+    },
+    [raidID]
+  );
+  const hasUnsaved = changes.length > 0;
+  useEffect(() => {
+    if (!hasUnsaved) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasUnsaved]);
 
   const sortPlayers = (list: BoardPlayer[]) =>
     list.slice().sort(
@@ -114,45 +200,56 @@ export function GroupBoard({
   const columns = [0, ...Array.from({ length: groupCount }, (_, i) => i + 1), BENCH];
   const members = (group: number) => sortPlayers(players.filter((p) => groupOf(p.signupID) === group));
   const effective = new Map(players.map((p) => [p.signupID, groupOf(p.signupID)]));
-  const warnings = [...checkRules(players, effective, rules), ...checkOfficers(players, effective, officers)];
-  const isOfficer = officerMatcher(officers);
+  const warnings = [
+    ...checkRules(players, effective, rules),
+    ...checkOfficers(players, effective, officers),
+    ...checkKeys(players, effective, keyHolders),
+  ];
+  const isOfficer = nameMatcher(officers);
+  const hasKey = nameMatcher(keyHolders);
 
-  function update(next: Map<number, number>) {
+  function update(next: Map<number, number>, nextCount = groupCount) {
+    setUndoStack((prev) => [...prev, { assignment, groupCount }].slice(-MAX_UNDO));
     setAssignment(next);
-    setDirty(true);
+    setGroupCount(nextCount);
+    setStatus(null);
+    setExports({});
+  }
+
+  function undo() {
+    const last = undoStack.at(-1);
+    if (!last) return;
+    setUndoStack(undoStack.slice(0, -1));
+    setAssignment(last.assignment);
+    setGroupCount(last.groupCount);
+    setSelected(null);
     setStatus(null);
     setExports({});
   }
 
   function move(signupID: number, group: number) {
+    setSelected(null);
+    if (groupOf(signupID) === group) return;
     const next = new Map(assignment);
     next.set(signupID, group);
     update(next);
-    setSelected(null);
   }
 
   function suggest() {
-    const { assignment: suggested } = suggestGroups(players, groupCount, rules, officers, groupSize);
+    const { assignment: suggested } = suggestGroups(players, groupCount, rules, officers, groupSize, keyHolders);
     update(suggested);
   }
 
-  function payload() {
-    return players
-      .map((p) => ({ signupID: p.signupID, group: groupOf(p.signupID) }))
-      .filter((a) => a.group > 0);
-  }
-
-  function run(action: () => Promise<ActionResult>, done: string) {
+  function post() {
     setStatus(null);
     startTransition(async () => {
       try {
-        const result = await action();
-        if (result.error) {
-          setStatus({ kind: "error", text: result.error });
-          return;
-        }
-        setDirty(false);
-        setStatus({ kind: "ok", text: done });
+        const result = await postSavedGroups(raidID);
+        setStatus(
+          result.error
+            ? { kind: "error", text: result.error }
+            : { kind: "ok", text: "Groups posted to the raid channel." }
+        );
       } catch (err) {
         setStatus({ kind: "error", text: err instanceof Error ? err.message : "Something went wrong." });
       }
@@ -192,8 +289,7 @@ export function GroupBoard({
             value={groupCount}
             onChange={(e) => {
               const n = Math.min(MAX_GROUPS, Math.max(1, Number(e.target.value) || 1));
-              setGroupCount(n);
-              setDirty(true);
+              if (n !== groupCount) update(assignment, n);
             }}
             className="w-16 rounded border border-zinc-300 bg-transparent px-2 py-1 dark:border-zinc-700"
           />
@@ -219,24 +315,12 @@ export function GroupBoard({
           <button type="button" className={button} disabled={isPending} onClick={() => update(new Map())}>
             Clear
           </button>
-          <button
-            type="button"
-            className={button}
-            disabled={isPending}
-            onClick={() => run(() => saveRaidGroups(raidID, payload()), "Groups saved.")}
-          >
-            Save
+          <button type="button" className={button} disabled={isPending || !undoStack.length} onClick={undo}>
+            Undo
           </button>
           {canPost && (
-            <button
-              type="button"
-              className={primary}
-              disabled={isPending}
-              onClick={() =>
-                run(() => saveAndPostRaidGroups(raidID, payload()), "Groups saved and posted to the raid channel.")
-              }
-            >
-              Save &amp; post to Discord
+            <button type="button" className={primary} disabled={isPending || isSaving || hasUnsaved} onClick={post}>
+              Post to Discord
             </button>
           )}
         </div>
@@ -246,12 +330,20 @@ export function GroupBoard({
         Drag players between groups, or click a player and then click the group to move them to.
         &ldquo;Suggest groups&rdquo; puts sign-ups that don&rsquo;t fit on the bench, latest first.
         {officers.length > 0 && " A star marks an officer."}
-        {softreserve && " A red dot means no soft reserve yet."}
-        {dirty && <span className="ml-2 font-medium text-amber-600">Unsaved changes.</span>}
+        {keyHolders.length > 0 && " 🔑 marks a Barrow Deeps key."}
+        {softreserve && " A red dot means no soft reserve yet."}{" "}
+        <span aria-live="polite" className={failedKey ? "font-medium text-red-600 dark:text-red-400" : "font-medium"}>
+          {failedKey ? "Not saved." : hasUnsaved || isSaving ? "Saving…" : "All changes saved."}
+        </span>
       </p>
       {status && (
         <p className={status.kind === "ok" ? "text-sm text-green-600" : "text-sm text-red-600 dark:text-red-400"}>
           {status.text}
+          {failedKey && (
+            <button type="button" className="ml-2 underline" onClick={() => setFailedKey(null)}>
+              Try again
+            </button>
+          )}
         </p>
       )}
       {warnings.length > 0 && (
@@ -325,6 +417,11 @@ export function GroupBoard({
                       {isOfficer(p.name) && (
                         <span className="shrink-0 text-xs" title="Officer" aria-label="Officer">
                           ★
+                        </span>
+                      )}
+                      {hasKey(p.name) && (
+                        <span className="shrink-0 text-xs" title="Has a Barrow Deeps key" role="img" aria-label="Key">
+                          🔑
                         </span>
                       )}
                       {softreserve && p.reserves === 0 && (

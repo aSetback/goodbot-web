@@ -29,9 +29,10 @@ export function positionOf(role: string | null, klass: string | null): Position 
 
 const key = (name: string) => name.trim().toLowerCase();
 
-// Tells whether a character name is on the guild's Officers list.
-export function officerMatcher(officers: string[]): (name: string) => boolean {
-  const names = new Set(officers.map(key));
+// Tells whether a character name is on one of the guild's lists (officers,
+// key holders).
+export function nameMatcher(list: string[]): (name: string) => boolean {
+  const names = new Set(list.map(key));
   return (name) => names.has(key(name));
 }
 
@@ -89,27 +90,61 @@ function togetherClusters(players: GroupPlayer[], rules: GroupRule[]): GroupPlay
 }
 
 // Who sits out when there are too many sign-ups: the latest to sign up, taking
-// damage dealers before tanks and healers, and officers or players with a
-// "together" partner only when no one else is left.
+// damage dealers before tanks and healers, and officers, players with a
+// "together" partner or needed key holders only when no one else is left.
+// Only one key per group is needed, so further key holders get no priority.
 function pickBench(
   players: GroupPlayer[],
   extra: number,
   rules: GroupRule[],
-  isOfficer: (name: string) => boolean
+  isOfficer: (name: string) => boolean,
+  hasKey: (name: string) => boolean,
+  keysNeeded: number
 ): Set<number> {
   if (extra <= 0) return new Set();
+  const neededKeys = new Set(
+    players
+      .filter((p) => hasKey(p.name))
+      .sort((a, b) => Number(isOfficer(b.name)) - Number(isOfficer(a.name)) || a.signupID - b.signupID)
+      .slice(0, keysNeeded)
+      .map((p) => p.signupID)
+  );
   const paired = new Set(
     togetherClusters(players, rules)
       .filter((cluster) => cluster.length > 1)
       .flatMap((cluster) => cluster.map((p) => p.signupID))
   );
   const keep = (p: GroupPlayer) => {
-    if (isOfficer(p.name)) return 3;
+    if (isOfficer(p.name) || neededKeys.has(p.signupID)) return 3;
     if (paired.has(p.signupID)) return 2;
     return ["tank", "healer"].includes(positionOf(p.role, p.class)) ? 1 : 0;
   };
   const order = players.slice().sort((a, b) => keep(a) - keep(b) || b.signupID - a.signupID);
   return new Set(order.slice(0, extra).map((p) => p.signupID));
+}
+
+// Picks a different cluster for each group in `open`, for as many groups as
+// possible (bipartite matching), trying clusters in the order given.
+function matchClusters(
+  open: number[],
+  clusters: GroupPlayer[][],
+  fits: (group: number, cluster: GroupPlayer[]) => boolean
+): Map<number, GroupPlayer[]> {
+  const groupOfCluster = new Map<number, number>();
+  const assign = (group: number, tried: Set<number>): boolean => {
+    for (let i = 0; i < clusters.length; i++) {
+      if (tried.has(i) || !fits(group, clusters[i])) continue;
+      tried.add(i);
+      const current = groupOfCluster.get(i);
+      if (current === undefined || assign(current, tried)) {
+        groupOfCluster.set(i, group);
+        return true;
+      }
+    }
+    return false;
+  };
+  for (const group of open) assign(group, new Set());
+  return new Map([...groupOfCluster].map(([i, group]) => [group, clusters[i]]));
 }
 
 export type Suggestion = { assignment: Map<number, number>; warnings: string[] };
@@ -118,19 +153,21 @@ export type Suggestion = { assignment: Map<number, number>; warnings: string[] }
 // then healers, then bigger clusters), each into the group where it costs least. Cost keeps
 // "apart" pairs separate above all, then group sizes even, then each
 // position (T/H/M/R) and each class spread evenly across groups.
-// Before that, every group is seeded with one officer (and whoever must go
-// with them), so each group has one whenever enough officers signed up.
+// Before that, every group is seeded with one officer and one key holder (and
+// whoever must go with them), so each group has both whenever enough signed up.
 // Sign-ups that don't fit in groupCount groups of groupSize go to the bench.
 export function suggestGroups(
   players: GroupPlayer[],
   groupCount: number,
   rules: GroupRule[],
   officers: string[] = [],
-  groupSize = Infinity
+  groupSize = Infinity,
+  keyHolders: string[] = []
 ): Suggestion {
   const count = Math.max(1, Math.floor(groupCount));
-  const isOfficer = officerMatcher(officers);
-  const benched = pickBench(players, players.length - count * groupSize, rules, isOfficer);
+  const isOfficer = nameMatcher(officers);
+  const hasKey = nameMatcher(keyHolders);
+  const benched = pickBench(players, players.length - count * groupSize, rules, isOfficer, hasKey, count);
   const active = players.filter((p) => !benched.has(p.signupID));
   const capacity = Math.ceil(active.length / count);
   const apart = apartPairs(active, rules);
@@ -152,14 +189,35 @@ export function suggestGroups(
   const groups: GroupPlayer[][] = Array.from({ length: count }, () => []);
   const assignment = new Map<number, number>([...benched].map((id) => [id, BENCH]));
 
-  const seeds = clusters.filter((cluster) => cluster.some((p) => isOfficer(p.name))).slice(0, count);
-  seeds.forEach((cluster, index) => {
+  const seeded = new Set<GroupPlayer[]>();
+  const seed = (cluster: GroupPlayer[], index: number) => {
+    seeded.add(cluster);
     groups[index].push(...cluster);
     for (const p of cluster) assignment.set(p.signupID, index + 1);
-  });
+  };
+  // Puts one cluster matching `has` in every group that has none yet, without
+  // breaking an "apart" rule or overfilling the group.
+  const seedEach = (has: (name: string) => boolean) => {
+    const matches = (cluster: GroupPlayer[]) => cluster.some((p) => has(p.name));
+    const open = groups.map((_, index) => index).filter((index) => !matches(groups[index]));
+    const candidates = clusters.filter((cluster) => !seeded.has(cluster) && matches(cluster));
+    const fits = (index: number, cluster: GroupPlayer[]) =>
+      groups[index].length === 0 ||
+      (groups[index].length + cluster.length <= capacity &&
+        !cluster.some((p) => groups[index].some((member) => apart.get(p.signupID)?.has(member.signupID))));
+    for (const [index, cluster] of matchClusters(open, candidates, fits)) seed(cluster, index);
+  };
+  // Clusters with both come first, each in its own group, so that the other
+  // officers and keys are left for the groups that still need them.
+  clusters
+    .filter((cluster) => cluster.some((p) => isOfficer(p.name)) && cluster.some((p) => hasKey(p.name)))
+    .slice(0, count)
+    .forEach(seed);
+  seedEach(isOfficer);
+  seedEach(hasKey);
 
   for (const cluster of clusters) {
-    if (seeds.includes(cluster)) continue;
+    if (seeded.has(cluster)) continue;
     let best = 0;
     let bestCost = Infinity;
     groups.forEach((group, index) => {
@@ -186,7 +244,11 @@ export function suggestGroups(
 
   return {
     assignment,
-    warnings: [...checkRules(players, assignment, rules), ...checkOfficers(players, assignment, officers)],
+    warnings: [
+      ...checkRules(players, assignment, rules),
+      ...checkOfficers(players, assignment, officers),
+      ...checkKeys(players, assignment, keyHolders),
+    ],
   };
 }
 
@@ -217,20 +279,30 @@ export function checkRules(players: GroupPlayer[], assignment: Map<number, numbe
   return [...new Set(warnings)];
 }
 
-// Groups that have players but no officer. Silent while the list is empty.
-export function checkOfficers(players: GroupPlayer[], assignment: Map<number, number>, officers: string[]): string[] {
-  if (!officers.length) return [];
-  const isOfficer = officerMatcher(officers);
-  const hasOfficer = new Map<number, boolean>();
+// Groups that have players but no one from the list.
+function groupsWithout(players: GroupPlayer[], assignment: Map<number, number>, list: string[]): number[] {
+  const listed = nameMatcher(list);
+  const covered = new Map<number, boolean>();
   for (const p of players) {
     const group = assignment.get(p.signupID) ?? 0;
-    if (group && group !== BENCH) hasOfficer.set(group, hasOfficer.get(group) || isOfficer(p.name));
+    if (group && group !== BENCH) covered.set(group, covered.get(group) || listed(p.name));
   }
-  return [...hasOfficer]
+  return [...covered]
     .filter(([, has]) => !has)
     .map(([group]) => group)
-    .sort((a, b) => a - b)
-    .map((group) => `Group ${group} has no officer.`);
+    .sort((a, b) => a - b);
+}
+
+// Silent while the list is empty.
+export function checkOfficers(players: GroupPlayer[], assignment: Map<number, number>, officers: string[]): string[] {
+  if (!officers.length) return [];
+  return groupsWithout(players, assignment, officers).map((group) => `Group ${group} has no officer.`);
+}
+
+// Silent while the list is empty.
+export function checkKeys(players: GroupPlayer[], assignment: Map<number, number>, keyHolders: string[]): string[] {
+  if (!keyHolders.length) return [];
+  return groupsWithout(players, assignment, keyHolders).map((group) => `Group ${group} has no key.`);
 }
 
 // WoW invite macros for a list of character names. A macro is capped at 255

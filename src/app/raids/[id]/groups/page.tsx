@@ -1,14 +1,14 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Signup, Character, RaidGroup, RaidGroupRule, RaidReserve } from "@/lib/models";
 import { getAccessibleRaid } from "@/lib/requireRaidAccess";
 import { getClassRoleEmojis } from "@/lib/botInternalApi";
 import { formatRaidDate } from "@/lib/formatRaidDate";
 import { hasRaidChannel } from "@/lib/noChannel";
+import { BARROW_DEEPS, needsBarrowDeepsKey } from "@/lib/raidKeys";
 import { Breadcrumbs } from "../../Breadcrumbs";
 import { RaidTabs } from "../../RaidTabs";
 import { GroupBoard, type BoardPlayer } from "./GroupBoard";
-import { GroupRules } from "./GroupRules";
-import { OfficerList } from "./OfficerList";
 
 export default async function RaidGroupsPage({ params }: { params: Promise<{ id: string }> }) {
   const raid = await getAccessibleRaid((await params).id);
@@ -42,15 +42,17 @@ export default async function RaidGroupsPage({ params }: { params: Promise<{ id:
     group: savedGroups.get(Number(signup.id)) ?? 0,
   }));
 
-  const ruleRows = rules.flatMap((rule) =>
-    rule.kind === "officer"
-      ? []
-      : [{ id: Number(rule.id), kind: rule.kind, playerA: rule.playerA, playerB: rule.playerB }]
+  const groupings = rules.flatMap((rule) =>
+    rule.kind === "together" || rule.kind === "apart"
+      ? [{ kind: rule.kind, playerA: rule.playerA, playerB: rule.playerB }]
+      : []
   );
-  const officers = rules
-    .filter((rule) => rule.kind === "officer")
-    .map((rule) => ({ id: Number(rule.id), name: rule.playerA }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const officers = rules.filter((rule) => rule.kind === "officer").map((rule) => rule.playerA);
+  const keyRaid = needsBarrowDeepsKey(raid.raid);
+  const keyHolders = keyRaid
+    ? rules.filter((rule) => rule.kind === "key" && rule.playerB === BARROW_DEEPS).map((rule) => rule.playerA)
+    : [];
+  const setupLink = "text-amber-600 hover:underline";
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-6 py-12">
@@ -67,23 +69,35 @@ export default async function RaidGroupsPage({ params }: { params: Promise<{ id:
 
       <RaidTabs raidID={raid.id} active="groups" />
 
+      <p className="text-sm text-zinc-500">
+        Guild setup:{" "}
+        <Link href={`/guild/${raid.guildID}/officers`} className={setupLink}>
+          Officers ({officers.length})
+        </Link>
+        {" · "}
+        <Link href={`/guild/${raid.guildID}/keys`} className={setupLink}>
+          Keys{keyRaid && ` (${keyHolders.length})`}
+        </Link>
+        {" · "}
+        <Link href={`/guild/${raid.guildID}/groupings`} className={setupLink}>
+          Preferred groupings ({groupings.length})
+        </Link>
+      </p>
+
       {players.length === 0 ? (
         <p className="text-sm text-zinc-500">No one has signed up yet.</p>
       ) : (
         <GroupBoard
           raidID={raid.id}
           players={players}
-          rules={ruleRows}
-          officers={officers.map((o) => o.name)}
+          rules={groupings}
+          officers={officers}
+          keyHolders={keyHolders}
           emojis={emojis}
           canPost={hasRaidChannel(raid)}
           softreserve={Boolean(raid.softreserve)}
         />
       )}
-
-      <OfficerList raidID={raid.id} officers={officers} playerNames={players.map((p) => p.name)} />
-
-      <GroupRules raidID={raid.id} rules={ruleRows} playerNames={players.map((p) => p.name)} />
     </div>
   );
 }

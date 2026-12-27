@@ -1,12 +1,13 @@
 import { DataTypes, Model, type InferAttributes, type InferCreationAttributes, type CreationOptional } from "sequelize";
 import { sequelize } from "@/lib/db";
 
-export type GroupRuleKind = "together" | "apart" | "officer";
+export type GroupRuleKind = "together" | "apart" | "officer" | "key";
 
 // Mirrors the GoodBot bot's models/raidGroupRule.js -- same table, same
 // columns. Per-guild; players are matched by character name, case ignored.
 // An "officer" row is one entry of the guild's Officers list: the name is in
-// playerA and playerB is "".
+// playerA and playerB is "". A "key" row is a character with a raid key: the
+// name is in playerA and the raid the key opens ("BD") is in playerB.
 export class RaidGroupRule extends Model<InferAttributes<RaidGroupRule>, InferCreationAttributes<RaidGroupRule>> {
   declare id: CreationOptional<number>;
   declare guildID: string;

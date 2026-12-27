@@ -55,12 +55,19 @@ export default async function DashboardServerPage({
       <h1 className="text-center text-2xl font-semibold text-black dark:text-zinc-50">
         {server.name}
       </h1>
-      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Link
           href={`/dashboard/${serverID}/raids`}
           className="rounded border border-zinc-200 px-4 py-6 text-center font-medium text-zinc-700 transition-colors hover:border-amber-600 hover:text-amber-600 dark:border-zinc-800 dark:text-zinc-300"
         >
           Raids
+        </Link>
+        <Link
+          href={`/guild/${serverID}/officers`}
+          className="rounded border border-zinc-200 px-4 py-6 text-center font-medium text-zinc-700 transition-colors hover:border-amber-600 hover:text-amber-600 dark:border-zinc-800 dark:text-zinc-300"
+        >
+          Guild setup
+          <span className="mt-1 block text-xs font-normal text-zinc-500">Officers, keys, groupings</span>
         </Link>
         {LINKS.map((link) => (
           <Link
