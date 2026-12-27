@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BENCH, DISPELS, checkDispels, checkKeys, dispelGaps, dispelsOf, lastResortDispelsOf, suggestGroups } from "../src/lib/groupSuggest.ts";
+import { BENCH, DISPELS, checkDispels, checkKeys, dispelGaps, dispelsOf, lastResortDispelsOf, positionOf, sharedReserves, suggestGroups } from "../src/lib/groupSuggest.ts";
 
 const ROLES = ["tank", "healer", "healer", "dps", "dps", "caster", "caster", "dps"];
 const CLASSES = ["warrior", "priest", "druid", "rogue", "hunter", "mage", "warlock", "shaman"];
@@ -177,4 +177,69 @@ test("random raids: every dispel, officer and key covers as many groups as it ca
     if (missing > lacking(dispelsOf, lastResortDispelsOf) || uncovered > lacking(dispelsOf)) short++;
   }
   assert.equal(short, 0, `${short} of ${RUNS} raids left a fixable gap`);
+});
+
+const byGroup = (players, assignment, count) =>
+  Array.from({ length: count }, (_, g) => players.filter((p) => assignment.get(p.signupID) === g + 1));
+
+test("players who reserved the same item are separated", () => {
+  const players = raid(40).map((p) => ({ ...p, reserveItems: [] }));
+  for (const [item, ids] of [[7, [4, 12, 20, 28]], [8, [5, 6]], [9, [2, 3, 7]]]) {
+    for (const id of ids) players[id - 1].reserveItems.push(item);
+  }
+  const { assignment, warnings } = suggestGroups(players, 4, [], ["P1", "P9", "P17", "P25"], 10, ["P4", "P5", "P6", "P7"]);
+  assert.equal(byGroup(players, assignment, 4).reduce((n, g) => n + sharedReserves(g), 0), 0);
+  assert.deepEqual(warnings, []);
+});
+
+test("a pairing wins over a shared reserve", () => {
+  const players = raid(20).map((p) => ({ ...p, reserveItems: p.signupID === 4 || p.signupID === 12 ? [7] : [] }));
+  const { assignment } = suggestGroups(players, 2, [{ kind: "together", playerA: "P4", playerB: "P12" }], [], 10);
+  assert.equal(assignment.get(4), assignment.get(12));
+});
+
+test("random raids: separating reserves costs nothing else", () => {
+  let seed = 5;
+  const random = (n) => Math.floor(((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648) * n);
+  const roleSpread = (groups) =>
+    groups.map((g) => ["tank", "healer", "melee", "ranged"].reduce((s, pos) => s + g.filter((p) => positionOf(p.role, p.class) === pos).length ** 2, 0)).reduce((a, b) => a + b);
+  let before = 0;
+  let after = 0;
+  let least = 0;
+  let slowest = 0;
+  for (let i = 0; i < 60; i++) {
+    const [count, size] = [[4, 10], [3, 20], [2, 40]][i % 3];
+    const plain = raid(count * size);
+    const players = plain.map((p) => ({ ...p, reserveItems: [random(40), 100 + random(40)] }));
+    const pick = () => Array.from({ length: count }, () => `P${1 + random(players.length)}`);
+    const [officers, keys] = [pick(), pick()];
+    const rules = [{ kind: "together", playerA: "P2", playerB: "P11" }, { kind: "apart", playerA: "P3", playerB: "P5" }];
+    const base = suggestGroups(plain, count, rules, officers, size, keys);
+    const start = performance.now();
+    const result = suggestGroups(players, count, rules, officers, size, keys);
+    slowest = Math.max(slowest, performance.now() - start);
+    const [was, now] = [base, result].map((r) => byGroup(players, r.assignment, count));
+    assert.deepEqual(now.map((g) => g.length).sort(), was.map((g) => g.length).sort());
+    assert.ok(roleSpread(now) <= roleSpread(was), "roles stay as even");
+    assert.equal(result.warnings.length, base.warnings.length, "no new warnings");
+    before += was.reduce((n, g) => n + sharedReserves(g), 0);
+    after += now.reduce((n, g) => n + sharedReserves(g), 0);
+    // Spreading each item's takers evenly is the best any split could do.
+    const takers = {};
+    for (const p of players) for (const item of p.reserveItems) takers[item] = (takers[item] ?? 0) + 1;
+    for (const n of Object.values(takers)) {
+      const [each, extra] = [Math.floor(n / count), n % count];
+      least += extra * ((each + 1) * each) / 2 + (count - extra) * (each * (each - 1)) / 2;
+    }
+  }
+  console.log(`shared reserves: ${before} before, ${after} after, ${least} at the very best; slowest ${Math.round(slowest)} ms`);
+  assert.ok(after <= least * 1.1, "close to the best possible");
+  assert.ok(slowest < 2000, "fast enough");
+});
+
+test("mages and warlocks saved as dps are ranged", () => {
+  for (const klass of ["mage", "warlock", "Hunter"]) assert.equal(positionOf("dps", klass), "ranged");
+  for (const klass of ["rogue", "warrior", "paladin", null]) assert.equal(positionOf("dps", klass), "melee");
+  assert.equal(positionOf("caster", "paladin"), "ranged");
+  assert.equal(positionOf("healer", "mage"), "healer");
 });

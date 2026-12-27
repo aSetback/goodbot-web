@@ -14,17 +14,21 @@ export type GroupPlayer = {
   name: string;
   class: string | null;
   role: string | null;
+  reserveItems?: number[]; // the items they soft reserved
 };
 
 export type GroupRule = { kind: "together" | "apart"; playerA: string; playerB: string };
 
-// GoodBot stores tank/healer/dps/caster; hunters are the ranged "dps".
+// GoodBot stores tank/healer/dps/caster. Hunters are the ranged "dps", and some
+// mages and warlocks are saved as "dps" too.
 // Same mapping as the bot's functions/raidGroups.js.
+const RANGED_CLASSES = ["hunter", "mage", "warlock"];
+
 export function positionOf(role: string | null, klass: string | null): Position {
   const r = (role ?? "").toLowerCase();
   if (r === "tank" || r === "healer") return r;
   if (r === "caster") return "ranged";
-  return (klass ?? "").toLowerCase() === "hunter" ? "ranged" : "melee";
+  return RANGED_CLASSES.includes((klass ?? "").toLowerCase()) ? "ranged" : "melee";
 }
 
 export type Dispel = "magic" | "curse" | "poison" | "disease";
@@ -265,6 +269,110 @@ function coverDispels(
   }
 }
 
+// How many pairs of players in the group reserved the same item.
+export function sharedReserves(group: GroupPlayer[]): number {
+  const takers = new Map<number, number>();
+  let pairs = 0;
+  for (const p of group) {
+    for (const item of new Set(p.reserveItems ?? [])) {
+      const others = takers.get(item) ?? 0;
+      pairs += others;
+      takers.set(item, others + 1);
+    }
+  }
+  return pairs;
+}
+
+// Last pass: swaps clusters of the same size between groups so that fewer
+// players in a group reserved the same item. A swap may not break an "apart"
+// rule, cost a group its officer, key or a dispel, or make the roles less
+// even; classes may end up a little less even.
+function separateReserves(
+  groups: GroupPlayer[][][],
+  apart: Map<number, Set<number>>,
+  needs: ((name: string) => boolean)[],
+  needDispels: boolean
+) {
+  const players = groups.flat(2);
+  if (!sharedReserves(players)) return;
+  const indexOf = new Map(players.map((p, i) => [p.signupID, i]));
+  const items = players.map((p) => new Set(p.reserveItems ?? []));
+  const positions = players.map((p) => positionOf(p.role, p.class));
+  type Links = { shared: number; role: number; klass: number };
+  // What each pair of players would add to a group they are both in.
+  const links: Links[][] = players.map((a, i) =>
+    players.map((b, j) => ({
+      shared: i === j ? 0 : [...items[i]].filter((item) => items[j].has(item)).length,
+      role: i !== j && positions[i] === positions[j] ? 1 : 0,
+      klass: i !== j && (a.class ?? "") === (b.class ?? "") ? 1 : 0,
+    }))
+  );
+  const sum = (i: number, others: number[]): Links => {
+    const total = { shared: 0, role: 0, klass: 0 };
+    for (const j of others) {
+      total.shared += links[i][j].shared;
+      total.role += links[i][j].role;
+      total.klass += links[i][j].klass;
+    }
+    return total;
+  };
+  const ids = (cluster: GroupPlayer[]) => cluster.map((p) => indexOf.get(p.signupID)!);
+  const breaksRule = (cluster: GroupPlayer[], group: GroupPlayer[][]) =>
+    cluster.some((p) => {
+      const avoid = apart.get(p.signupID);
+      return avoid && group.some((other) => other.some((member) => avoid.has(member.signupID)));
+    });
+  const gaps = (group: GroupPlayer[]) => {
+    const { missing, lastResort } = dispelGaps(group);
+    return missing.length * 10 + lastResort.length;
+  };
+  const keepsCoverage = (before: GroupPlayer[][], after: GroupPlayer[][]) =>
+    before.every((group, i) =>
+      needs.every((has) => !group.some((p) => has(p.name)) || after[i].some((p) => has(p.name)))
+    ) &&
+    (!needDispels || before.every((group, i) => gaps(after[i]) <= gaps(group)));
+
+  for (let round = 0; round < 200; round++) {
+    // Each player's links to each group as it is now.
+    const members = groups.map((group) => group.flatMap(ids));
+    const toGroup = players.map((_, i) => members.map((group) => sum(i, group)));
+    let best: { score: number; g: number; h: number; newG: GroupPlayer[][]; newH: GroupPlayer[][] } | null = null;
+    for (let g = 0; g < groups.length; g++) {
+      for (let h = g + 1; h < groups.length; h++) {
+        for (const a of groups[g]) {
+          for (const b of groups[h]) {
+            if (a.length !== b.length) continue;
+            const [ia, ib] = [ids(a), ids(b)];
+            const change = { shared: 0, role: 0, klass: 0 };
+            const add = (own: number[], other: number[], from: number, to: number) => {
+              for (const i of own) {
+                const [gained, lost] = [toGroup[i][to], toGroup[i][from]];
+                const [swapped, inside] = [sum(i, other), sum(i, own)];
+                for (const k of ["shared", "role", "klass"] as const) {
+                  change[k] += gained[k] - swapped[k] - (lost[k] - inside[k]);
+                }
+              }
+            };
+            add(ia, ib, g, h);
+            add(ib, ia, h, g);
+            if (change.shared >= 0 || change.role > 0) continue;
+            const score = change.shared * 1000 + change.role * 10 + change.klass * 4;
+            if (score >= (best?.score ?? 0)) continue;
+            const newG = [...groups[g].filter((c) => c !== a), b];
+            const newH = [...groups[h].filter((c) => c !== b), a];
+            if (breaksRule(b, newG) || breaksRule(a, newH)) continue;
+            if (!keepsCoverage([groups[g].flat(), groups[h].flat()], [newG.flat(), newH.flat()])) continue;
+            best = { score, g, h, newG, newH };
+          }
+        }
+      }
+    }
+    if (!best) return;
+    groups[best.g] = best.newG;
+    groups[best.h] = best.newH;
+  }
+}
+
 export type Suggestion = { assignment: Map<number, number>; warnings: string[] };
 
 // Greedy: place the hardest pieces first (players bound by a rule, then tanks,
@@ -273,7 +381,8 @@ export type Suggestion = { assignment: Map<number, number>; warnings: string[] }
 // position (T/H/M/R) and each class spread evenly across groups.
 // Before that, every group is seeded with one officer and one key holder (and
 // whoever must go with them), so each group has both whenever enough signed up.
-// Last, players are swapped until each group can dispel everything, if possible.
+// Then players are swapped until each group can dispel everything, if possible,
+// and last to separate those who reserved the same item.
 // Sign-ups that don't fit in groupCount groups of groupSize go to the bench.
 export function suggestGroups(
   players: GroupPlayer[],
@@ -362,13 +471,12 @@ export function suggestGroups(
     for (const p of cluster) assignment.set(p.signupID, best + 1);
   }
 
-  if (needDispels) {
-    const byGroup = groups.map((_, index) => clusters.filter((c) => assignment.get(c[0].signupID) === index + 1));
-    coverDispels(byGroup, capacity, apart, [isOfficer, hasKey]);
-    byGroup.forEach((group, index) => {
-      for (const p of group.flat()) assignment.set(p.signupID, index + 1);
-    });
-  }
+  const byGroup = groups.map((_, index) => clusters.filter((c) => assignment.get(c[0].signupID) === index + 1));
+  if (needDispels) coverDispels(byGroup, capacity, apart, [isOfficer, hasKey]);
+  separateReserves(byGroup, apart, [isOfficer, hasKey], needDispels);
+  byGroup.forEach((group, index) => {
+    for (const p of group.flat()) assignment.set(p.signupID, index + 1);
+  });
 
   return {
     assignment,

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Op } from "sequelize";
 import { auth } from "@/auth";
 import { Signup, RaidReserve, ReserveItem, Character, Settings } from "@/lib/models";
+import { signupRole } from "@/lib/signupRole";
 import { reserveRaidKeys } from "@/lib/reserveRaidKeys";
 import { ownsSignup, raidFromReserveToken, reserveViewer } from "@/lib/reserveAccess";
 import { raidTypeName } from "@/lib/raidsCatalog";
@@ -91,7 +92,7 @@ export default async function ReservesPage({
     return {
       signupID: signup.id,
       player: signup.player,
-      icons: iconsFor(signup.character?.class ?? "unknown", signup.character?.role ?? "unknown"),
+      icons: iconsFor(signup.character?.class ?? "unknown", signupRole(signup) ?? "unknown"),
       playerClass: playerClass(signup.character?.class),
       mine,
       editable,

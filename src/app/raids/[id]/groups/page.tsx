@@ -5,7 +5,8 @@ import { getAccessibleRaid } from "@/lib/requireRaidAccess";
 import { getClassRoleEmojis } from "@/lib/botInternalApi";
 import { formatRaidDate } from "@/lib/formatRaidDate";
 import { hasRaidChannel } from "@/lib/noChannel";
-import { BARROW_DEEPS, needsBarrowDeepsKey } from "@/lib/raidKeys";
+import { BARROW_DEEPS, groupSizeFor, needsBarrowDeepsKey } from "@/lib/raidKeys";
+import { signupRole } from "@/lib/signupRole";
 import { Breadcrumbs } from "../../Breadcrumbs";
 import { RaidTabs } from "../../RaidTabs";
 import { GroupBoard, type BoardPlayer } from "./GroupBoard";
@@ -24,22 +25,25 @@ export default async function RaidGroupsPage({ params }: { params: Promise<{ id:
     }),
     RaidGroup.findAll({ where: { raidID: raid.id } }),
     RaidGroupRule.findAll({ where: { guildID: raid.guildID }, order: [["id", "ASC"]] }),
-    RaidReserve.findAll({ where: { raidID: raid.id }, attributes: ["signupID"] }),
+    RaidReserve.findAll({ where: { raidID: raid.id }, attributes: ["signupID", "reserveItemID"] }),
     getClassRoleEmojis(),
     Settings.findOne({ where: { guildID: String(raid.guildID) } }),
   ]);
 
   const savedGroups = new Map(saved.map((row) => [Number(row.signupID), Number(row.groupNumber)]));
-  const reserveCounts = new Map<number, number>();
-  for (const r of reserves) reserveCounts.set(Number(r.signupID), (reserveCounts.get(Number(r.signupID)) ?? 0) + 1);
+  const reserveItems = new Map<number, number[]>();
+  for (const r of reserves) {
+    const signupID = Number(r.signupID);
+    reserveItems.set(signupID, [...(reserveItems.get(signupID) ?? []), Number(r.reserveItemID)]);
+  }
 
   const players: BoardPlayer[] = signups.map((signup) => ({
     signupID: Number(signup.id),
     name: signup.character?.name ?? signup.player,
     class: signup.character?.class ?? null,
-    role: signup.role || signup.character?.role || null,
+    role: signupRole(signup),
     confirmed: Boolean(signup.confirmed),
-    reserves: reserveCounts.get(Number(signup.id)) ?? 0,
+    reserveItems: (raid.softreserve && reserveItems.get(Number(signup.id))) || [],
     group: savedGroups.get(Number(signup.id)) ?? 0,
   }));
 
@@ -98,6 +102,7 @@ export default async function RaidGroupsPage({ params }: { params: Promise<{ id:
           officers={officers}
           keyHolders={keyHolders}
           needDispels={needDispels}
+          defaultGroupSize={groupSizeFor(raid.raid)}
           emojis={emojis}
           canPost={hasRaidChannel(raid)}
           softreserve={Boolean(raid.softreserve)}

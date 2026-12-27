@@ -30,7 +30,7 @@ export type BoardPlayer = {
   class: string | null;
   role: string | null;
   confirmed: boolean;
-  reserves: number;
+  reserveItems: number[];
   group: number; // 0 = unassigned, BENCH = bench
 };
 
@@ -64,14 +64,14 @@ function emojiUrl(emoji: ClassRoleEmoji | undefined): string | null {
 }
 
 const MAX_GROUPS = 8;
-const DEFAULT_GROUP_SIZE = 20;
 const MAX_UNDO = 50;
 
-// A few extra sign-ups go to the bench; more than that start another group.
-function defaultGroupCount(players: BoardPlayer[]): number {
+// A few extra sign-ups (up to a quarter of a group) go to the bench; more than
+// that start another group.
+function defaultGroupCount(players: BoardPlayer[], groupSize: number): number {
   const saved = Math.max(0, ...players.filter((p) => p.group !== BENCH).map((p) => p.group));
-  const full = Math.floor(players.length / DEFAULT_GROUP_SIZE);
-  const count = saved || (players.length % DEFAULT_GROUP_SIZE > 5 ? full + 1 : full);
+  const full = Math.floor(players.length / groupSize);
+  const count = saved || (players.length % groupSize > groupSize / 4 ? full + 1 : full);
   return Math.min(MAX_GROUPS, Math.max(1, count));
 }
 
@@ -82,6 +82,7 @@ export function GroupBoard({
   officers,
   keyHolders,
   needDispels,
+  defaultGroupSize,
   emojis,
   canPost,
   softreserve,
@@ -92,13 +93,14 @@ export function GroupBoard({
   officers: string[];
   keyHolders: string[]; // empty when the raid needs no key
   needDispels: boolean;
+  defaultGroupSize: number;
   emojis: Record<string, ClassRoleEmoji>;
   canPost: boolean;
   softreserve: boolean;
 }) {
   const [assignment, setAssignment] = useState(() => new Map(players.map((p) => [p.signupID, p.group])));
-  const [groupCount, setGroupCount] = useState(() => defaultGroupCount(players));
-  const [groupSize, setGroupSize] = useState(DEFAULT_GROUP_SIZE);
+  const [groupCount, setGroupCount] = useState(() => defaultGroupCount(players, defaultGroupSize));
+  const [groupSize, setGroupSize] = useState(defaultGroupSize);
   const [selected, setSelected] = useState<number | null>(null);
   const [undoStack, setUndoStack] = useState<{ assignment: Map<number, number>; groupCount: number }[]>([]);
   // What the server has, as far as this page knows.
@@ -411,7 +413,7 @@ export function GroupBoard({
                       }}
                       title={`${p.class ?? "unknown class"} · ${p.role ?? "unknown role"}${
                         p.confirmed ? " · confirmed" : ""
-                      }${softreserve ? ` · ${p.reserves} reserve${p.reserves === 1 ? "" : "s"}` : ""}`}
+                      }${softreserve ? ` · ${p.reserveItems.length} reserve${p.reserveItems.length === 1 ? "" : "s"}` : ""}`}
                       style={{
                         backgroundColor: CLASS_COLORS[ck] ?? "#d4d4d8",
                         color: LIGHT_TEXT.has(ck) ? "#fff" : "#111",
@@ -435,7 +437,7 @@ export function GroupBoard({
                           🔑
                         </span>
                       )}
-                      {softreserve && p.reserves === 0 && (
+                      {softreserve && p.reserveItems.length === 0 && (
                         <span
                           className="h-2 w-2 shrink-0 rounded-full bg-red-600 ring-1 ring-white/70"
                           title="No soft reserve"

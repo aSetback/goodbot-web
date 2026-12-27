@@ -3,6 +3,7 @@ import { Signup, Character, RaidReserve, ReserveItem, Settings } from "@/lib/mod
 import { getAccessibleRaid } from "@/lib/requireRaidAccess";
 import { getClassRoleEmojis } from "@/lib/botInternalApi";
 import { formatRaidDate } from "@/lib/formatRaidDate";
+import { signupRole } from "@/lib/signupRole";
 import { EmojiIcon } from "@/components/EmojiIcon";
 import { WowheadTooltips } from "@/components/WowheadTooltips";
 import { wowheadItemUrl } from "@/lib/wowhead";
@@ -48,7 +49,7 @@ export default async function RaidRosterPage({
     signup,
     order: index + 1,
     class: signup.character?.class ?? "unknown",
-    role: signup.character?.role ?? "unknown",
+    role: signupRole(signup) ?? "unknown",
     mainName: signup.character?.main?.name ?? null,
     reserveItem: signup.reserve?.item ?? null,
   }));

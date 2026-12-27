@@ -1,5 +1,6 @@
 import { Signup, Character, RaidReserve, ReserveItem } from "@/lib/models";
 import { getAccessibleRaid } from "@/lib/requireRaidAccess";
+import { signupRole } from "@/lib/signupRole";
 import { raidSummary } from "../../raidSummary";
 
 // /raids/[id]/roster/json -- the roster page's data, in sign-up order.
@@ -25,7 +26,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       signupID: signup.id,
       player: signup.player,
       class: signup.character?.class ?? null,
-      role: signup.character?.role ?? null,
+      role: signupRole(signup),
       main: signup.character?.main?.name ?? null,
       confirmed: Boolean(signup.confirmed),
       reserve: signup.reserve?.item
