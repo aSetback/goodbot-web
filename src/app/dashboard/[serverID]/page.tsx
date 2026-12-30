@@ -67,7 +67,7 @@ export default async function DashboardServerPage({
           className="rounded border border-zinc-200 px-4 py-6 text-center font-medium text-zinc-700 transition-colors hover:border-amber-600 hover:text-amber-600 dark:border-zinc-800 dark:text-zinc-300"
         >
           Guild setup
-          <span className="mt-1 block text-xs font-normal text-zinc-500">Officers, keys, groupings</span>
+          <span className="mt-1 block text-xs font-normal text-zinc-500">Officers, keys, groupings, rules</span>
         </Link>
         {LINKS.map((link) => (
           <Link

@@ -6,6 +6,7 @@ const TABS = [
   { key: "officers", label: "Officers" },
   { key: "keys", label: "Keys" },
   { key: "groupings", label: "Preferred groupings" },
+  { key: "rules", label: "Raid rules" },
 ] as const;
 
 export function GuildSetupShell({
@@ -26,7 +27,7 @@ export function GuildSetupShell({
           items={[{ label: guild.name, href: isAdmin ? `/dashboard/${guild.id}` : undefined }, { label: "Guild setup" }]}
         />
         <h1 className="mt-1 text-2xl font-semibold text-black dark:text-zinc-50">Guild setup</h1>
-        <p className="text-sm text-zinc-500">Applies to the groups of every raid in this server.</p>
+        <p className="text-sm text-zinc-500">Shared by every raid in this server.</p>
       </div>
       <div className="flex gap-6 border-b border-zinc-200 dark:border-zinc-800">
         {TABS.map((tab) => (
