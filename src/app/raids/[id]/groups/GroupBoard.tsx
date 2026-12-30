@@ -101,6 +101,7 @@ export function GroupBoard({
   const [assignment, setAssignment] = useState(() => new Map(players.map((p) => [p.signupID, p.group])));
   const [groupCount, setGroupCount] = useState(() => defaultGroupCount(players, defaultGroupSize));
   const [groupSize, setGroupSize] = useState(defaultGroupSize);
+  const [confirmedOnly, setConfirmedOnly] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [undoStack, setUndoStack] = useState<{ assignment: Map<number, number>; groupCount: number }[]>([]);
   // What the server has, as far as this page knows.
@@ -214,6 +215,7 @@ export function GroupBoard({
   ];
   const isOfficer = nameMatcher(officers);
   const hasKey = nameMatcher(keyHolders);
+  const confirmedCount = players.filter((p) => p.confirmed).length;
 
   function update(next: Map<number, number>, nextCount = groupCount) {
     setUndoStack((prev) => [...prev, { assignment, groupCount }].slice(-MAX_UNDO));
@@ -243,7 +245,9 @@ export function GroupBoard({
   }
 
   function suggest() {
-    const { assignment: suggested } = suggestGroups(players, groupCount, rules, officers, groupSize, keyHolders, needDispels);
+    // With "Confirmed only", everyone else is left unassigned, to add by hand.
+    const pool = confirmedOnly && confirmedCount ? players.filter((p) => p.confirmed) : players;
+    const { assignment: suggested } = suggestGroups(pool, groupCount, rules, officers, groupSize, keyHolders, needDispels);
     update(suggested);
   }
 
@@ -313,8 +317,20 @@ export function GroupBoard({
           />
         </label>
         <span className="text-sm text-zinc-500">
-          {players.length} signed up · room for {groupCount * groupSize}
+          {players.length} signed up · {confirmedCount} confirmed · room for {groupCount * groupSize}
         </span>
+        <label
+          className={`flex items-center gap-2 text-sm ${confirmedCount ? "" : "opacity-50"}`}
+          title={confirmedCount ? undefined : "No one is confirmed for this raid yet"}
+        >
+          <input
+            type="checkbox"
+            checked={confirmedOnly && confirmedCount > 0}
+            disabled={!confirmedCount}
+            onChange={(e) => setConfirmedOnly(e.target.checked)}
+          />
+          Confirmed only
+        </label>
         <div className="ml-auto flex flex-wrap gap-2">
           <button type="button" className={button} disabled={isPending} onClick={suggest}>
             Suggest groups
@@ -335,7 +351,11 @@ export function GroupBoard({
 
       <p className="text-sm text-zinc-500">
         Drag players between groups, or click a player and then click the group to move them to.
-        &ldquo;Suggest groups&rdquo; puts sign-ups that don&rsquo;t fit on the bench, latest first.
+        &ldquo;Suggest groups&rdquo;{" "}
+        {confirmedOnly && confirmedCount > 0
+          ? "places only confirmed players and leaves everyone else unassigned, for you to add."
+          : "puts sign-ups that don\u2019t fit on the bench, unconfirmed players first, then the latest."}
+        {confirmedCount > 0 && " ✓ marks a confirmed player."}
         {officers.length > 0 && " A star marks an officer."}
         {keyHolders.length > 0 && " 🔑 marks a Barrow Deeps key."}
         {softreserve && " A red dot means no soft reserve yet."}{" "}
@@ -427,6 +447,11 @@ export function GroupBoard({
                       {/* eslint-disable-next-line @next/next/no-img-element -- Discord CDN */}
                       {roleIcon && <img src={roleIcon} alt="" className="h-4 w-4" />}
                       <span className="truncate">{p.name}</span>
+                      {p.confirmed && (
+                        <span className="shrink-0 text-xs font-bold" title="Confirmed" role="img" aria-label="Confirmed">
+                          ✓
+                        </span>
+                      )}
                       {isOfficer(p.name) && (
                         <span className="shrink-0 text-xs" title="Officer" aria-label="Officer">
                           ★

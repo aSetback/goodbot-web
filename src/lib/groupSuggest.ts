@@ -15,6 +15,7 @@ export type GroupPlayer = {
   class: string | null;
   role: string | null;
   reserveItems?: number[]; // the items they soft reserved
+  confirmed?: boolean;
 };
 
 export type GroupRule = { kind: "together" | "apart"; playerA: string; playerB: string };
@@ -129,13 +130,15 @@ function togetherClusters(players: GroupPlayer[], rules: GroupRule[]): GroupPlay
   return [...clusters.values()];
 }
 
-// Who sits out when there are too many sign-ups: the latest to sign up, taking
+// Who sits out when there are too many sign-ups: players who aren't confirmed
+// before any who are, whatever else they bring. Within each, the latest to sign up, taking
 // damage dealers before tanks and healers, and officers, players with a
 // "together" partner or needed key holders only when no one else is left.
 // Only one key per group is needed, so further key holders get no priority.
 // If that leaves fewer dispellers of some kind than groups, the earliest ones
 // on the bench trade places with players who aren't needed for anything. Druid
-// tanks and warlocks come in that way only if there still aren't enough.
+// tanks and warlocks come in that way only if there still aren't enough. A
+// confirmed player never gives up their place to one who isn't.
 function pickBench(
   players: GroupPlayer[],
   extra: number,
@@ -146,10 +149,16 @@ function pickBench(
   needDispels: boolean
 ): Set<number> {
   if (extra <= 0) return new Set();
+  const confirmed = (p: GroupPlayer) => Number(Boolean(p.confirmed));
   const neededKeys = new Set(
     players
       .filter((p) => hasKey(p.name))
-      .sort((a, b) => Number(isOfficer(b.name)) - Number(isOfficer(a.name)) || a.signupID - b.signupID)
+      .sort(
+        (a, b) =>
+          confirmed(b) - confirmed(a) ||
+          Number(isOfficer(b.name)) - Number(isOfficer(a.name)) ||
+          a.signupID - b.signupID
+      )
       .slice(0, groupCount)
       .map((p) => p.signupID)
   );
@@ -163,7 +172,9 @@ function pickBench(
     if (paired.has(p.signupID)) return 2;
     return ["tank", "healer"].includes(positionOf(p.role, p.class)) ? 1 : 0;
   };
-  const order = players.slice().sort((a, b) => keep(a) - keep(b) || b.signupID - a.signupID);
+  const order = players.slice().sort(
+    (a, b) => confirmed(a) - confirmed(b) || keep(a) - keep(b) || b.signupID - a.signupID
+  );
   const bench = order.slice(0, extra);
   const active = order.slice(extra);
   if (needDispels) {
@@ -174,10 +185,17 @@ function pickBench(
         while (have(dispel) < groupCount) {
           const incoming = bench
             .filter((p) => dispels(p).includes(dispel))
-            .sort((a, b) => a.signupID - b.signupID)[0];
+            .sort((a, b) => confirmed(b) - confirmed(a) || a.signupID - b.signupID)[0];
           // `active` is ordered from the first to bench to the last. Tanks,
           // healers, officers and the like stay.
-          const outgoing = active.find((p) => keep(p) === 0 && dispels(p).every((d) => have(d) > groupCount));
+          const outgoing =
+            incoming &&
+            active.find(
+              (p) =>
+                keep(p) === 0 &&
+                confirmed(p) <= confirmed(incoming) &&
+                dispels(p).every((d) => have(d) > groupCount)
+            );
           if (!incoming || !outgoing) break;
           bench.splice(bench.indexOf(incoming), 1, outgoing);
           active.splice(active.indexOf(outgoing), 1);
@@ -383,7 +401,8 @@ export type Suggestion = { assignment: Map<number, number>; warnings: string[] }
 // whoever must go with them), so each group has both whenever enough signed up.
 // Then players are swapped until each group can dispel everything, if possible,
 // and last to separate those who reserved the same item.
-// Sign-ups that don't fit in groupCount groups of groupSize go to the bench.
+// Sign-ups that don't fit in groupCount groups of groupSize go to the bench,
+// those who aren't confirmed first.
 export function suggestGroups(
   players: GroupPlayer[],
   groupCount: number,

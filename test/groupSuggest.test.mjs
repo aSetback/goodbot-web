@@ -243,3 +243,32 @@ test("mages and warlocks saved as dps are ranged", () => {
   assert.equal(positionOf("caster", "paladin"), "ranged");
   assert.equal(positionOf("healer", "mage"), "healer");
 });
+
+test("unconfirmed players are benched before any confirmed one", () => {
+  // 31 of 60 confirmed, all of them late sign-ups.
+  const players = raid(60).map((p) => ({ ...p, confirmed: p.signupID > 29 }));
+  // An officer, a key holder and a paired player who aren't confirmed don't take a confirmed place.
+  const rules = [{ kind: "together", playerA: "P2", playerB: "P3" }];
+  for (const [count, size] of [[2, 10], [3, 10], [2, 20], [4, 10]]) {
+    const { assignment } = suggestGroups(players, count, rules, ["P1"], size, ["P4"]);
+    const placed = players.filter((p) => assignment.get(p.signupID) !== BENCH);
+    assert.equal(placed.length, count * size);
+    assert.equal(placed.filter((p) => p.confirmed).length, Math.min(31, count * size));
+  }
+});
+
+test("dispel trades don't bench a confirmed player for one who isn't", () => {
+  const rogues = Array.from({ length: 10 }, (_, i) => ({
+    signupID: i + 1, name: `R${i + 1}`, class: "rogue", role: "dps", confirmed: true,
+  }));
+  const mage = (confirmed) => ({ signupID: 11, name: "M", class: "mage", role: "caster", confirmed });
+  assert.equal(suggestGroups([...rogues, mage(false)], 1, [], [], 10).assignment.get(11), BENCH);
+  assert.notEqual(suggestGroups([...rogues, mage(true)], 1, [], [], 10).assignment.get(11), BENCH);
+});
+
+test("when everyone or no one is confirmed the result is the same", () => {
+  const all = (confirmed) => raid(45).map((p) => ({ ...p, confirmed }));
+  const run = (players) => suggestGroups(players, 2, [], ["P1", "P9"], 20, ["P4", "P44"]);
+  assert.deepEqual(run(all(true)), run(raid(45)));
+  assert.deepEqual(run(all(false)), run(raid(45)));
+});
