@@ -6,6 +6,7 @@ import { getUserGuilds, isGuildAdmin, getGuildMember, getGuildChannels } from "@
 import { Raid, Settings } from "@/lib/models";
 import { hasRaidChannel } from "@/lib/noChannel";
 import { encodeReserveToken } from "@/lib/reserveToken";
+import { raidToday } from "@/lib/raidToday";
 import { raidTypeName, raidOptionsForExpansion } from "@/lib/raidsCatalog";
 import { GuildIcon } from "@/components/GuildIcon";
 import { AddRaidModal } from "./AddRaidModal";
@@ -27,14 +28,11 @@ export default async function DashboardRaidsPage({
     notFound();
   }
 
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-
   const [allRaids, settings, channels] = await Promise.all([
     Raid.findAll({
       where: {
         guildID: serverID,
-        date: { [Op.gte]: today },
+        date: { [Op.gte]: raidToday() },
         [Op.or]: [{ archived: null }, { archived: false }],
       },
       order: [["date", "ASC"]],

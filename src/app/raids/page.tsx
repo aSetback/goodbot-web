@@ -4,6 +4,7 @@ import { Op } from "sequelize";
 import { auth } from "@/auth";
 import { getUserGuilds } from "@/lib/discord";
 import { Raid } from "@/lib/models";
+import { raidToday } from "@/lib/raidToday";
 
 export default async function RaidsIndexPage() {
   const session = await auth();
@@ -15,11 +16,10 @@ export default async function RaidsIndexPage() {
   const guildsByID = new Map(guilds.map((guild) => [guild.id, guild]));
 
   const now = new Date();
-  const today = now.toISOString().slice(0, 10);
   const in90Days = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
   const raids = await Raid.findAll({
-    where: { memberID: session.discordId, date: { [Op.gte]: today, [Op.lt]: in90Days } },
+    where: { memberID: session.discordId, date: { [Op.gte]: raidToday(now), [Op.lt]: in90Days } },
     order: [["date", "ASC"]],
   });
 
